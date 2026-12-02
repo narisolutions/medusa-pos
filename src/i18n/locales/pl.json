@@ -638,7 +638,7 @@
     "preview_title": "Podgląd paragonu",
     "preview_title_bill": "Podgląd rachunku",
     "preview_description": "Co drukarka domyślna wydrukuje dla tego zamówienia — w jej szerokości papieru i z logo sklepu.",
-    "preview_sale_note": "Co wydrukuje ta sprzedaż po opłaceniu. Numer zamówienia zostanie nadany po zakończeniu płatności.",
+    "preview_sale_note": "Co wydrukuje ta sprzedaż po opłaceniu.",
     "reprinted_on": "Wydrukowano ponownie"
   },
   "handoff": {

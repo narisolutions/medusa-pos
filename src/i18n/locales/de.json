@@ -638,7 +638,7 @@
     "preview_title": "Belegvorschau",
     "preview_title_bill": "Rechnungsvorschau",
     "preview_description": "Was der Standarddrucker für diese Bestellung druckt, in seiner Papierbreite und mit dem Shop-Logo.",
-    "preview_sale_note": "Was dieser Verkauf nach der Zahlung druckt. Die Bestellnummer wird bei Zahlungsabschluss vergeben.",
+    "preview_sale_note": "Was dieser Verkauf nach der Zahlung druckt.",
     "reprinted_on": "Nachdruck vom"
   },
   "handoff": {
