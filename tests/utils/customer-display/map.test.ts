@@ -111,6 +111,11 @@ describe("totals are the till's own", () => {
     expect({ itemCount: totals.itemCount, subtotal: totals.subtotal, discount: totals.discount, total: totals.total }).toEqual(till);
   });
 
+  it("subtotal less discount is the total, also for a line with no list price on record", () => {
+    const till = tillTotals(carts["manual discount, no original price"]);
+    expect(till).toMatchObject({ subtotal: 40, discount: 4, total: 36 });
+  });
+
   it("does no sums of its own: whatever the till says is what is shown", () => {
     const odd = { itemCount: 7, subtotal: 123.45, discount: 6.78, total: 99.99 };
     expect(cartView([item()], odd, { showImages: true, currency: "GEL" }).totals).toEqual({ ...odd, hiddenLines: 0 });

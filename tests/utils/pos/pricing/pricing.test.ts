@@ -3,6 +3,8 @@ import {
   toNumber,
   discountPerUnit,
   applyDiscountToUnitPrice,
+  cashChange,
+  soldDiscountPerUnit,
   currencyExponent,
   toMinorUnits,
   fromMinorUnits,
@@ -114,5 +116,33 @@ describe("fromMinorUnits", () => {
     expect(fromMinorUnits(13227)).toBe(132.27);
     expect(fromMinorUnits(1200, "JPY")).toBe(1200);
     expect(fromMinorUnits(1234, "KWD")).toBe(1.234);
+  });
+});
+
+describe("a percentage discount that leaves a fraction of a cent", () => {
+  const tenPercent = { type: "percent", value: 10 } as const;
+
+  it("is charged as the till shows it", () => {
+    // 14.99 less 10% is 13.491; the cart shows 13.49.
+    expect(applyDiscountToUnitPrice(tenPercent, 14.99)).toBe(13.49);
+    expect(discountPerUnit(tenPercent, 14.99)).toBe(1.5);
+  });
+
+  it("gives back the difference an order was really sold with, also one sold before rounding", () => {
+    expect(soldDiscountPerUnit(tenPercent, 14.99, 13.49)).toBeCloseTo(1.5, 10);
+    expect(soldDiscountPerUnit(tenPercent, 14.99, 13.491)).toBeCloseTo(1.499, 10);
+    expect(soldDiscountPerUnit(tenPercent, undefined, 20)).toBe(2);
+  });
+});
+
+describe("cashChange", () => {
+  it("takes the amount shown as exact, even when the total has a fraction of a cent", () => {
+    expect(cashChange(13.49, 13.491)).toBe(0);
+    expect(cashChange(40.47, 3 * 13.49)).toBe(0);
+  });
+
+  it("is what to give back, or negative while cash is short", () => {
+    expect(cashChange(50, 13.491)).toBe(36.51);
+    expect(cashChange(13.48, 13.491)).toBe(-0.01);
   });
 });

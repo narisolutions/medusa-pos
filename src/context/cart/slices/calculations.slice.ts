@@ -39,9 +39,10 @@ export const createCartCalculationsSlice: StateCreator<
   getSubtotal: () => {
     const { items } = get();
     return items.reduce((sum, item) => {
-      // Use original_price if available (before discount), otherwise use unit_price
+      // The price before any discount; a line resumed without one still has it from the manual discount.
       const originalPrice = item.metadata?.original_price as number | undefined;
-      const price = originalPrice || item.unit_price || 0;
+      const originalUnitPrice = item.metadata?.original_unit_price as number | undefined;
+      const price = originalPrice || originalUnitPrice || item.unit_price || 0;
       return sum + price * item.quantity;
     }, 0);
   },
