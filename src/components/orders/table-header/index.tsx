@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useQuerySalesChannel } from "@/hooks/queries/useQuerySalesChannel";
+import { useUnfulfilledOrdersCount } from "@/hooks/queries/useUnfulfilledOrdersCount";
 import { useTranslation } from "@/i18n";
 
 interface Props {
@@ -65,6 +66,9 @@ const Header: React.FC<Props> = ({
       payment_status: value,
     });
   };
+
+  // The sidebar badge's own number, so "To fulfil" reads as where those orders are.
+  const { data: toFulfilCount } = useUnfulfilledOrdersCount();
 
   // One-tap views over the same filters; anything else set by hand selects none of them.
   type QuickView = "all" | "unpaid" | "to_fulfil" | "custom";
@@ -126,7 +130,24 @@ const Header: React.FC<Props> = ({
           options={[
             { value: "all", label: t("orders.all") },
             { value: "unpaid", label: t("orders.filter_unpaid") },
-            { value: "to_fulfil", label: t("orders.filter_to_fulfil") },
+            {
+              value: "to_fulfil",
+              label: (
+                <span className="flex items-center gap-2">
+                  {t("orders.filter_to_fulfil")}
+                  {!!toFulfilCount && toFulfilCount > 0 && (
+                    <span
+                      className={`flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-base leading-none font-semibold tabular-nums ${
+                        // Inverted on the chosen button, which is filled with the same colour.
+                        quickView === "to_fulfil" ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground"
+                      }`}
+                    >
+                      {toFulfilCount > 99 ? "99+" : toFulfilCount}
+                    </span>
+                  )}
+                </span>
+              ),
+            },
           ]}
         />
         <div className="flex flex-wrap gap-3 items-center justify-end">

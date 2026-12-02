@@ -77,7 +77,8 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
       isCash: isCashPayment,
       cashPaid: parseFloat(customerPaid) || 0,
       cashDue,
-      orderNumber: "—",
+      // Converting the draft keeps the same order, so its number is already the sale's.
+      orderNumber: draftOrder.display_id ? String(draftOrder.display_id) : "",
     });
     setReceiptPreview(buildReceiptPreview(data));
   };
