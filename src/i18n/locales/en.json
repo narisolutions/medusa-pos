@@ -273,7 +273,9 @@
     "new_sale": "New sale",
     "view_order": "View order",
     "new_sale_hint": "Scanning the next item also starts a new sale.",
-    "quick_keys_label": "Quick keys"
+    "quick_keys_label": "Quick keys",
+    "payment_in_progress": "This sale is being paid, so nothing was added. Finish or close the payment, then scan again.",
+    "cart_emptied": "the cart is empty"
   },
   "orders": {
     "search_placeholder": "Search orders...",
@@ -574,7 +576,10 @@
     "just_now": "just now",
     "minutes_ago": "{{value}} min ago",
     "hours_ago": "{{value}} h ago",
-    "days_ago": "{{value}} d ago"
+    "days_ago": "{{value}} d ago",
+    "discard_failed": "The sale could not be deleted. It is still in Parked; try again there.",
+    "still_saving": "The current sale is still being saved. Wait a moment and try again.",
+    "resume_interrupted": "A new sale was started, so the parked one was not opened. It is still in Parked."
   },
   "receipt": {
     "title": "SALES RECEIPT",

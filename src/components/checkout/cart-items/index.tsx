@@ -30,6 +30,7 @@ const CartItems: React.FC<Props> = ({ lastAdded }) => {
   const {
     items,
     loading,
+    isPreparingPayment,
     handleQuantityChange,
     handleRemoveItem,
     handleMouseDown,
@@ -170,7 +171,7 @@ const CartItems: React.FC<Props> = ({ lastAdded }) => {
                             onChange={(next) =>
                               handleQuantityChange(variant_id!, next - quantity)
                             }
-                            disabled={loading || isOutOfStock}
+                            disabled={loading || isPreparingPayment || isOutOfStock}
                           />
                         </div>
                       </TableCell>
@@ -200,7 +201,7 @@ const CartItems: React.FC<Props> = ({ lastAdded }) => {
                             )
                           }
                           onMouseDown={handleMouseDown}
-                          disabled={loading}
+                          disabled={loading || isPreparingPayment}
                           title={t("common.remove")}
                           aria-label={t("common.remove")}
                         >

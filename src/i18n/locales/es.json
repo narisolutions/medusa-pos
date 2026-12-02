@@ -273,7 +273,9 @@
     "new_sale": "Nueva venta",
     "view_order": "Ver pedido",
     "new_sale_hint": "Escanear el siguiente artículo también inicia una nueva venta.",
-    "quick_keys_label": "Teclas rápidas"
+    "quick_keys_label": "Teclas rápidas",
+    "payment_in_progress": "Esta venta se está cobrando, así que no se añadió nada. Termine o cierre el pago y vuelva a escanear.",
+    "cart_emptied": "el carrito está vacío"
   },
   "orders": {
     "search_placeholder": "Buscar pedidos...",
@@ -574,7 +576,10 @@
     "just_now": "ahora mismo",
     "minutes_ago": "hace {{value}} min",
     "hours_ago": "hace {{value}} h",
-    "days_ago": "hace {{value}} d"
+    "days_ago": "hace {{value}} d",
+    "discard_failed": "No se pudo eliminar la venta. Sigue en En espera; inténtelo allí de nuevo.",
+    "still_saving": "La venta actual aún se está guardando. Espere un momento e inténtelo de nuevo.",
+    "resume_interrupted": "Se inició una venta nueva, así que la aparcada no se abrió. Sigue en En espera."
   },
   "receipt": {
     "title": "RECIBO DE VENTA",

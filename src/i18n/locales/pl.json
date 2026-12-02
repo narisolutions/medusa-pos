@@ -273,7 +273,9 @@
     "new_sale": "Nowa sprzedaż",
     "view_order": "Zobacz zamówienie",
     "new_sale_hint": "Zeskanowanie kolejnego produktu również rozpoczyna nową sprzedaż.",
-    "quick_keys_label": "Szybkie przyciski"
+    "quick_keys_label": "Szybkie przyciski",
+    "payment_in_progress": "Trwa płatność za tę sprzedaż, więc nic nie dodano. Zakończ lub zamknij płatność i zeskanuj ponownie.",
+    "cart_emptied": "koszyk jest pusty"
   },
   "orders": {
     "search_placeholder": "Szukaj zamówień...",
@@ -574,7 +576,10 @@
     "just_now": "przed chwilą",
     "minutes_ago": "{{value}} min temu",
     "hours_ago": "{{value}} godz. temu",
-    "days_ago": "{{value}} dni temu"
+    "days_ago": "{{value}} dni temu",
+    "discard_failed": "Nie udało się usunąć sprzedaży. Nadal jest w Odłożonych; spróbuj tam ponownie.",
+    "still_saving": "Bieżąca sprzedaż jest jeszcze zapisywana. Poczekaj chwilę i spróbuj ponownie.",
+    "resume_interrupted": "Rozpoczęto nową sprzedaż, więc odłożona nie została otwarta. Nadal jest w Odłożonych."
   },
   "receipt": {
     "title": "PARAGON SPRZEDAŻY",

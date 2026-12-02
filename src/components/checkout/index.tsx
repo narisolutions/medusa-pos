@@ -18,7 +18,7 @@ interface Props {
 }
 
 const CheckoutContent: React.FC<Props> = ({ products }) => {
-  const { draftOrderId, isPaymentModalOpen, handleCloseModal, currency } =
+  const { draftOrderId, isPaymentModalOpen, isPaymentInProgress, handleCloseModal, currency } =
     useCheckout();
   const addItem = useCartStore((state) => state.addItem);
   const { t } = useTranslation();
@@ -26,6 +26,7 @@ const CheckoutContent: React.FC<Props> = ({ products }) => {
   const [lastAdded, setLastAdded] = useState<{ id: string; seq: number } | null>(null);
 
   const handleSelect = (variant: AdminProductVariant): ProductPickerResult => {
+    if (isPaymentInProgress()) return { success: false, message: t("checkout.payment_in_progress") };
     const result = addItem(variant);
     if (!result.success) return { success: false, message: result.message };
     setLastAdded((prev) => ({ id: variant.id, seq: (prev?.seq ?? 0) + 1 }));

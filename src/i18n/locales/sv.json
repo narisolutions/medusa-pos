@@ -273,7 +273,9 @@
     "new_sale": "Ny försäljning",
     "view_order": "Visa order",
     "new_sale_hint": "Att skanna nästa vara startar också en ny försäljning.",
-    "quick_keys_label": "Snabbknappar"
+    "quick_keys_label": "Snabbknappar",
+    "payment_in_progress": "Köpet håller på att betalas, så inget lades till. Slutför eller stäng betalningen och skanna igen.",
+    "cart_emptied": "varukorgen är tom"
   },
   "orders": {
     "search_placeholder": "Sök order...",
@@ -574,7 +576,10 @@
     "just_now": "nyss",
     "minutes_ago": "{{value}} min sedan",
     "hours_ago": "{{value}} tim sedan",
-    "days_ago": "{{value}} d sedan"
+    "days_ago": "{{value}} d sedan",
+    "discard_failed": "Köpet kunde inte tas bort. Det finns kvar under Parkerade; försök igen där.",
+    "still_saving": "Det pågående köpet sparas fortfarande. Vänta en stund och försök igen.",
+    "resume_interrupted": "Ett nytt köp påbörjades, så det parkerade öppnades inte. Det finns kvar under Parkerade."
   },
   "receipt": {
     "title": "FÖRSÄLJNINGSKVITTO",

@@ -23,7 +23,7 @@ import {
   resolveCustomerIdByEmail,
   stableStringify,
 } from "@/utils/pos/draft-order/sync";
-import { getApiErrorMessage } from "@/utils/helpers";
+import { getApiErrorMessage, isNotFoundError } from "@/utils/helpers";
 
 // payment_method IS written to draft metadata, so a parked sale resumes with the
 // cashier's selection intact. It stays a UI selection only — the provider that actually
@@ -174,15 +174,18 @@ const useDraftOrder = () => {
 
       try {
         beginLoading();
-        await sdk.admin.draftOrder.delete(targetId);
-      } catch (error) {
-        // A draft that is already gone is a successful delete — the operator wanted it gone.
-        void logger.error(`Failed to delete draft order: ${safeStringify(error)}`);
-      } finally {
+        try {
+          await sdk.admin.draftOrder.delete(targetId);
+        } catch (error) {
+          void logger.error(`Failed to delete draft order: ${safeStringify(error)}`);
+          // A draft that is already gone is a successful delete — the operator wanted it gone.
+          if (!isNotFoundError(error)) throw error;
+        }
         // Only clear the cart when we deleted the draft it is bound to.
         if (targetId === useCartStore.getState().draftOrderId) {
           releaseDraftOrder();
         }
+      } finally {
         void queryClient.invalidateQueries({ queryKey: queryKeys.draftOrders.all });
         endLoading();
       }
@@ -249,8 +252,9 @@ const useDraftOrder = () => {
         // Confirm edit for the specific draft order
         await sdk.admin.draftOrder.confirmEdit(activeDraftOrderId);
 
-        // Mark cart as synced after successful sync
-        markAsSynced();
+        // The cart may have changed while this ran; only what was sent counts as synced.
+        const current = useCartStore.getState();
+        if (current.items === items && current.metadata === metadata) markAsSynced();
       } catch (error) {
         void logger.error(`Failed to sync draft order: ${safeStringify(error)}`);
         const message = getApiErrorMessage(error, String(error));

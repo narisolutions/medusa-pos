@@ -273,7 +273,9 @@
     "new_sale": "Neuer Verkauf",
     "view_order": "Bestellung ansehen",
     "new_sale_hint": "Das Scannen des nächsten Artikels startet ebenfalls einen neuen Verkauf.",
-    "quick_keys_label": "Schnelltasten"
+    "quick_keys_label": "Schnelltasten",
+    "payment_in_progress": "Dieser Verkauf wird gerade bezahlt, daher wurde nichts hinzugefügt. Zahlung abschließen oder schließen, dann erneut scannen.",
+    "cart_emptied": "Der Warenkorb ist leer"
   },
   "orders": {
     "search_placeholder": "Bestellungen suchen...",
@@ -574,7 +576,10 @@
     "just_now": "gerade eben",
     "minutes_ago": "vor {{value}} Min.",
     "hours_ago": "vor {{value}} Std.",
-    "days_ago": "vor {{value}} T."
+    "days_ago": "vor {{value}} T.",
+    "discard_failed": "Der Verkauf konnte nicht gelöscht werden. Er ist weiterhin unter Geparkt; dort erneut versuchen.",
+    "still_saving": "Der aktuelle Verkauf wird noch gespeichert. Kurz warten und erneut versuchen.",
+    "resume_interrupted": "Ein neuer Verkauf wurde begonnen, daher wurde der geparkte nicht geöffnet. Er ist weiterhin unter Geparkt."
   },
   "receipt": {
     "title": "VERKAUFSBELEG",

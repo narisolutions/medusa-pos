@@ -273,7 +273,9 @@
     "new_sale": "Nouvelle vente",
     "view_order": "Voir la commande",
     "new_sale_hint": "Scanner l'article suivant lance aussi une nouvelle vente.",
-    "quick_keys_label": "Touches rapides"
+    "quick_keys_label": "Touches rapides",
+    "payment_in_progress": "Cette vente est en cours de paiement, rien n'a été ajouté. Terminez ou fermez le paiement, puis scannez à nouveau.",
+    "cart_emptied": "le panier est vide"
   },
   "orders": {
     "search_placeholder": "Rechercher des commandes...",
@@ -574,7 +576,10 @@
     "just_now": "à l'instant",
     "minutes_ago": "il y a {{value}} min",
     "hours_ago": "il y a {{value}} h",
-    "days_ago": "il y a {{value}} j"
+    "days_ago": "il y a {{value}} j",
+    "discard_failed": "La vente n'a pas pu être supprimée. Elle est toujours dans En attente ; réessayez depuis cet écran.",
+    "still_saving": "La vente en cours est encore en train d'être enregistrée. Patientez un instant et réessayez.",
+    "resume_interrupted": "Une nouvelle vente a commencé, la vente en attente n'a donc pas été ouverte. Elle est toujours dans En attente."
   },
   "receipt": {
     "title": "TICKET DE CAISSE",
