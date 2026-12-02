@@ -45,6 +45,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
     showConfirmation,
     showPayLaterConfirmation,
     handleCashValueChange,
+    handleCashKeyDown,
     handleClose,
     handleQuickAmount,
     handleExactAmount,
@@ -286,6 +287,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                             handleCashValueChange(e.target.value)
                           }
                           placeholder="0.00"
+                          onKeyDown={handleCashKeyDown}
                           className="text-5xl h-24 text-right font-bold border-2 pr-16 rounded-lg"
                           step="0.01"
                           min="0"

@@ -275,6 +275,7 @@
     "new_sale_hint": "Att skanna nästa vara startar också en ny försäljning.",
     "quick_keys_label": "Snabbknappar",
     "payment_in_progress": "Köpet håller på att betalas, så inget lades till. Slutför eller stäng betalningen och skanna igen.",
+    "scan_again": "Skanningen kom för snabbt och lades inte till. Skanna varan igen.",
     "cart_emptied": "varukorgen är tom"
   },
   "orders": {

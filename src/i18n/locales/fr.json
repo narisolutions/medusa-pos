@@ -275,6 +275,7 @@
     "new_sale_hint": "Scanner l'article suivant lance aussi une nouvelle vente.",
     "quick_keys_label": "Touches rapides",
     "payment_in_progress": "Cette vente est en cours de paiement, rien n'a été ajouté. Terminez ou fermez le paiement, puis scannez à nouveau.",
+    "scan_again": "Ce scan était trop rapide et n'a pas été ajouté. Scannez l'article à nouveau.",
     "cart_emptied": "le panier est vide"
   },
   "orders": {

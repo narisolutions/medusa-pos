@@ -275,6 +275,7 @@
     "new_sale_hint": "Das Scannen des nächsten Artikels startet ebenfalls einen neuen Verkauf.",
     "quick_keys_label": "Schnelltasten",
     "payment_in_progress": "Dieser Verkauf wird gerade bezahlt, daher wurde nichts hinzugefügt. Zahlung abschließen oder schließen, dann erneut scannen.",
+    "scan_again": "Dieser Scan kam zu schnell und wurde nicht hinzugefügt. Artikel erneut scannen.",
     "cart_emptied": "Der Warenkorb ist leer"
   },
   "orders": {

@@ -275,6 +275,7 @@
     "new_sale_hint": "Scanning the next item also starts a new sale.",
     "quick_keys_label": "Quick keys",
     "payment_in_progress": "This sale is being paid, so nothing was added. Finish or close the payment, then scan again.",
+    "scan_again": "That scan was too quick and was not added. Scan the item again.",
     "cart_emptied": "the cart is empty"
   },
   "orders": {

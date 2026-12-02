@@ -275,6 +275,7 @@
     "new_sale_hint": "Escanear el siguiente artículo también inicia una nueva venta.",
     "quick_keys_label": "Teclas rápidas",
     "payment_in_progress": "Esta venta se está cobrando, así que no se añadió nada. Termine o cierre el pago y vuelva a escanear.",
+    "scan_again": "El escaneo fue demasiado rápido y no se añadió. Vuelva a escanear el artículo.",
     "cart_emptied": "el carrito está vacío"
   },
   "orders": {

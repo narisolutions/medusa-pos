@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { queryClient, queryKeys } from "@/config/query";
 import { getSdk } from "@/config/medusa";
 import { useCashTender } from "@/hooks/order/useCashTender";
+import { useFieldScanGuard } from "@/hooks/barcode/useFieldScanGuard";
 import { playSound } from "@/utils/sounds";
 import { usePrinterService } from "@/hooks/printer/usePrinterService";
 import { AdminOrder, AdminDraftOrder } from "@medusajs/types";
@@ -212,6 +213,15 @@ const usePaymentModal = (
     quickAmounts,
   } = useCashTender(cashTotal, isCashType);
   const { processPaymentCollection, processFulfillment } = useOrderProcessing();
+  // A scan typed into the amount is refused like any other scan while paying.
+  const handleCashKeyDown = useFieldScanGuard({
+    value: customerPaid,
+    onChange: handleCashValueChange,
+    onScan: () => {
+      handleErrorToast(t("checkout.payment_in_progress"));
+      playSound("scanError");
+    },
+  });
 
   // The customer display follows the dialog: what is due, and for cash, what was handed over.
   const tendered = isCashType && customerPaid ? parseFloat(customerPaid) || 0 : undefined;
@@ -708,6 +718,7 @@ const usePaymentModal = (
     handleCashValueChange,
     handleProcessPayment,
     handleClose,
+    handleCashKeyDown,
     handleQuickAmount,
     handleClearBillCounts,
     handleExactAmount,

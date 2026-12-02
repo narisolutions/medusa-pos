@@ -275,6 +275,7 @@
     "new_sale_hint": "Zeskanowanie kolejnego produktu również rozpoczyna nową sprzedaż.",
     "quick_keys_label": "Szybkie przyciski",
     "payment_in_progress": "Trwa płatność za tę sprzedaż, więc nic nie dodano. Zakończ lub zamknij płatność i zeskanuj ponownie.",
+    "scan_again": "Skan był zbyt szybki i nie został dodany. Zeskanuj produkt ponownie.",
     "cart_emptied": "koszyk jest pusty"
   },
   "orders": {
