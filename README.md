@@ -117,7 +117,7 @@ All builds include signed updater artifacts so the app can auto-update itself af
 
 ### Code signing notice
 
-**Windows** — The MSI installer is **not code-signed** with a trusted certificate. Windows SmartScreen will show an "Unknown Publisher" warning on first install. You can bypass it by clicking *More info* → *Run anyway*.
+**Windows** — The MSI installer is **code-signed**; Windows shows the publisher as *Pliu AB*. SmartScreen may still ask for confirmation on a newly published version: check the publisher, then click *More info* → *Run anyway*.
 
 **macOS** — The DMG is ad-hoc signed but **not notarized** with an Apple Developer ID. macOS Gatekeeper will block it by default. To open it, right-click the app → *Open*, or run `xattr -cr /Applications/Medusa\ POS.app` after dragging it to Applications.
 
