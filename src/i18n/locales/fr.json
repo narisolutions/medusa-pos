@@ -276,6 +276,11 @@
     "quick_keys_label": "Touches rapides",
     "payment_in_progress": "Cette vente est en cours de paiement, rien n'a été ajouté. Terminez ou fermez le paiement, puis scannez à nouveau.",
     "scan_again": "Ce scan était trop rapide et n'a pas été ajouté. Scannez l'article à nouveau.",
+    "only_more_available": "Plus que {{value}} disponibles en plus",
+    "only_available": "Seulement {{value}} disponibles",
+    "no_order_prepared": "La vente n'est pas prête pour le paiement. Fermez cette fenêtre et touchez à nouveau Paiement.",
+    "insufficient_cash": "Le montant reçu est inférieur au total",
+    "order_failed": "La commande n'a pas pu être créée. Veuillez réessayer.",
     "pay_later_delivered": "Commande #{{displayId}} remise — paiement en attente",
     "pay_later_not_delivered": "Commande #{{displayId}} créée, non remise — paiement en attente",
     "cart_emptied": "le panier est vide"

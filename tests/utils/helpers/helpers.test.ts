@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { isNetworkError, isNotFoundError } from "@/utils/helpers";
+import { setLocale } from "@/i18n";
+import { formatTimeAgo, isNetworkError, isNotFoundError } from "@/utils/helpers";
 
 describe("isNetworkError", () => {
   it("recognises a request that got no answer", () => {
@@ -31,5 +32,29 @@ describe("isNotFoundError", () => {
     expect(isNotFoundError(Object.assign(new Error("Server"), { status: 500 }))).toBe(false);
     expect(isNotFoundError(new Error("error sending request"))).toBe(false);
     expect(isNotFoundError(null)).toBe(false);
+  });
+});
+
+describe("formatTimeAgo", () => {
+  const ago = (minutes: number) => formatTimeAgo(new Date(Date.now() - minutes * 60_000 - 1000).toISOString());
+
+  it("counts in the largest unit that fits", () => {
+    expect([ago(0), ago(1), ago(5), ago(180), ago(3 * 24 * 60), ago(15 * 24 * 60)]).toEqual([
+      "now",
+      "1 minute ago",
+      "5 minutes ago",
+      "3 hours ago",
+      "3 days ago",
+      "2 weeks ago",
+    ]);
+  });
+
+  it("speaks the till's language", async () => {
+    await setLocale("ka");
+    try {
+      expect(ago(5)).toBe("5 წუთის წინ");
+    } finally {
+      await setLocale("en");
+    }
   });
 });

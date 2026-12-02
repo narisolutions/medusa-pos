@@ -287,8 +287,8 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                           onChange={(e) =>
                             handleCashValueChange(e.target.value)
                           }
-                          placeholder="0.00"
                           onKeyDown={handleCashKeyDown}
+                          placeholder="0.00"
                           className="text-5xl h-24 text-right font-bold border-2 pr-16 rounded-lg"
                           step="0.01"
                           min="0"

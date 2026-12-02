@@ -213,7 +213,6 @@ const usePaymentModal = (
     billCounts,
     quickAmounts,
   } = useCashTender(cashTotal, isCashType);
-  const { processPaymentCollection, processFulfillment } = useOrderProcessing();
   // A scan typed into the amount is refused like any other scan while paying.
   const handleCashKeyDown = useFieldScanGuard({
     value: customerPaid,
@@ -223,6 +222,7 @@ const usePaymentModal = (
       playSound("scanError");
     },
   });
+  const { processPaymentCollection, processFulfillment } = useOrderProcessing();
 
   // The customer display follows the dialog: what is due, and for cash, what was handed over.
   const tendered = isCashType && customerPaid ? parseFloat(customerPaid) || 0 : undefined;
@@ -331,18 +331,18 @@ const usePaymentModal = (
         return null;
       }
       if (!draftOrderId) {
-        handleErrorToast("No order prepared. Please create order first.");
+        handleErrorToast(t("checkout.no_order_prepared"));
         playSound("error");
         return null;
       }
       if (!selectedPaymentMethod) {
-        handleErrorToast("No payment method selected.");
+        handleErrorToast(t("checkout.select_payment_method"));
         playSound("error");
         return null;
       }
       if (!canProcessPayment) {
         playSound("error");
-        handleErrorToast("Insufficient payment amount");
+        handleErrorToast(t("checkout.insufficient_cash"));
         return null;
       }
 
@@ -480,7 +480,7 @@ const usePaymentModal = (
         setFrozenDraft(null);
         handleErrorToast(
           (await explainRefusalError(error, cartLines(items))) ??
-            (error instanceof Error ? error.message : "Failed to create order. Please try again.")
+            (error instanceof Error ? error.message : t("checkout.order_failed"))
         );
 
         // If the draft was already converted when the error occurred, close the modal
@@ -523,7 +523,7 @@ const usePaymentModal = (
         return null;
       }
       if (!draftOrderId) {
-        handleErrorToast("No order prepared. Please create order first.");
+        handleErrorToast(t("checkout.no_order_prepared"));
         playSound("error");
         return null;
       }
@@ -585,7 +585,7 @@ const usePaymentModal = (
         setFrozenDraft(null);
         handleErrorToast(
           (await explainRefusalError(error, cartLines(items))) ??
-            (error instanceof Error ? error.message : "Failed to create order. Please try again.")
+            (error instanceof Error ? error.message : t("checkout.order_failed"))
         );
 
         // Never cancel a pay-later order. If the draft was already converted,
@@ -718,9 +718,9 @@ const usePaymentModal = (
 
     // Functions
     handleCashValueChange,
+    handleCashKeyDown,
     handleProcessPayment,
     handleClose,
-    handleCashKeyDown,
     handleQuickAmount,
     handleClearBillCounts,
     handleExactAmount,

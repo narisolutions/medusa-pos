@@ -2,7 +2,7 @@ import { logger, safeStringify } from "@/utils/logger";
 import { toast } from "sonner";
 import { formatDateTime, formatPrice } from "@/utils/settings/preferences";
 import constants from "@/utils/constants";
-import { t } from "@/i18n";
+import { i18next, t } from "@/i18n";
 
 /** Tauri `invoke` rejections are not always `Error` instances; normalize for UI and logging. */
 const getTauriInvokeErrorMessage = (error: unknown, fallback: string): string => {
@@ -126,25 +126,16 @@ const formatTimeAgo = (date: Date | string): string => {
     return "Invalid Date";
   }
 
-  const now = new Date();
-  const diffInMs = now.getTime() - parsedDate.getTime();
-  const diffInSeconds = Math.floor(diffInMs / 1000);
-  const diffInMinutes = Math.floor(diffInSeconds / 60);
-  const diffInHours = Math.floor(diffInMinutes / 60);
-  const diffInDays = Math.floor(diffInHours / 24);
+  const minutes = Math.floor((Date.now() - parsedDate.getTime()) / 60_000);
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
+  const relative = new Intl.RelativeTimeFormat(i18next.language, { numeric: "auto" });
 
-  if (diffInSeconds < 60) {
-    return "just now";
-  } else if (diffInMinutes < 60) {
-    return `about ${diffInMinutes} minute${diffInMinutes !== 1 ? "s" : ""} ago`;
-  } else if (diffInHours < 24) {
-    return `about ${diffInHours} hour${diffInHours !== 1 ? "s" : ""} ago`;
-  } else if (diffInDays < 7) {
-    return `about ${diffInDays} day${diffInDays !== 1 ? "s" : ""} ago`;
-  } else {
-    const diffInWeeks = Math.floor(diffInDays / 7);
-    return `about ${diffInWeeks} week${diffInWeeks !== 1 ? "s" : ""} ago`;
-  }
+  if (minutes < 1) return relative.format(0, "second");
+  if (hours < 1) return relative.format(-minutes, "minute");
+  if (days < 1) return relative.format(-hours, "hour");
+  if (days < 7) return relative.format(-days, "day");
+  return relative.format(-Math.floor(days / 7), "week");
 };
 
 const isEmpty = (value: unknown): boolean => {
