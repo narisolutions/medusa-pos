@@ -31,7 +31,7 @@ const RegisterMenuItem: React.FC = () => {
     canReopen,
     reopenRegister,
   } = useRegister();
-  const { report, isLoading: reportLoading, isError: reportFailed } = useExpectedCash(isOpen ? session : null);
+  const { report, isLoading: reportLoading, isError: reportFailed, refetch: refetchSales } = useExpectedCash(isOpen ? session : null);
   const [chooserOpen, setChooserOpen] = useState(false);
   const [xOpen, setXOpen] = useState(false);
   const [movementOpen, setMovementOpen] = useState(false);
@@ -154,7 +154,11 @@ const RegisterMenuItem: React.FC = () => {
               <Button
                 type="button"
                 className="h-14 justify-start gap-3 text-base"
-                onClick={choose(() => setCloseOpen(true))}
+                onClick={choose(() => {
+                  // The close freezes these figures, so it starts from fresh ones.
+                  void refetchSales();
+                  setCloseOpen(true);
+                })}
               >
                 <Lock className="size-5" />
                 {t("register.status.close")}

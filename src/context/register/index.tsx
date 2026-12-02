@@ -22,6 +22,7 @@ import {
   newMovementId,
   newSessionId,
 } from "@/utils/pos/register";
+import { archiveClosedSession } from "@/utils/pos/register/history";
 
 /**
  * Dispatched after register preferences are saved so the provider re-reads its
@@ -29,8 +30,6 @@ import {
  * `window.dispatchEvent(new Event(REGISTER_CONFIG_CHANGED_EVENT))`.
  */
 export const REGISTER_CONFIG_CHANGED_EVENT = "register-config-changed";
-
-const HISTORY_LIMIT = 100;
 
 type CloseInput = {
   countedCash: number;
@@ -176,18 +175,7 @@ export function RegisterProvider({ children }: { children: React.ReactNode }) {
 
       // Archive to the bounded history BEFORE updating the current session, so a
       // subsequent re-open can never erase a recorded over/short.
-      try {
-        const history =
-          (await storage.getItem<RegisterSession[]>(
-            "closed_register_sessions"
-          )) ?? [];
-        await storage.setItem(
-          "closed_register_sessions",
-          [closed, ...history].slice(0, HISTORY_LIMIT)
-        );
-      } catch {
-        // History append is best-effort; the close itself must still proceed.
-      }
+      await archiveClosedSession(closed);
 
       // Keep the closed session as current so the same business day stays dormant
       // (no immediate re-prompt). The next business day re-triggers the open flow.
