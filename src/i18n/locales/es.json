@@ -631,7 +631,8 @@
     "preview_title": "Vista previa del recibo",
     "preview_title_bill": "Vista previa de la cuenta",
     "preview_description": "Lo que imprime la impresora predeterminada para este pedido, a su ancho de papel y con el logo de la tienda.",
-    "preview_sale_note": "Lo que imprimirá esta venta una vez pagada. El número de pedido se asigna al completar el pago."
+    "preview_sale_note": "Lo que imprimirá esta venta una vez pagada. El número de pedido se asigna al completar el pago.",
+    "reprinted_on": "Reimpreso el"
   },
   "handoff": {
     "title": "TICKET DE TRANSFERENCIA",

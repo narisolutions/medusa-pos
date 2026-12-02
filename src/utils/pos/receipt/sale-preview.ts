@@ -21,6 +21,7 @@ const receiptAsPaid = (data: ReceiptData, sale: SaleAtPayment): ReceiptData => {
   return {
     ...data,
     orderDisplayId: sale.orderNumber,
+    soldAt: undefined,
     paymentMethod: sale.paymentMethod,
     isUnpaid: false,
     amountDue: undefined,

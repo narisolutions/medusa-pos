@@ -1,6 +1,7 @@
+import type { jsPDF } from "jspdf";
 import { ReceiptData } from "@/types/utils";
 import { toNumber } from "@/utils/pos/pricing";
-import { formatDateOnly, formatTimeOnly, formatCurrencyRaw } from "@/utils/settings/preferences";
+import { formatDateOnly, formatDateTime, formatTimeOnly, formatCurrencyRaw } from "@/utils/settings/preferences";
 import { logger } from "@/utils/logger";
 import {
   buildReceiptText,
@@ -10,7 +11,7 @@ import {
   type ReceiptDoc,
   type ReceiptItem,
 } from "@narisolutions/pos-toolkit/receipt-builder";
-import { type PrinterEncoding } from "./printer-encoding";
+import { sanitizePrinterString, type PrinterEncoding } from "./printer-encoding";
 
 export type { ReceiptData };
 export type { PrinterEncoding };
@@ -28,6 +29,32 @@ export const isOrderUnpaid = (order: {
   order.payment_status === "awaiting" ||
   order.payment_status === "requires_action" ||
   (order.metadata?.pay_later === true && order.payment_status !== "captured");
+
+/** When an order was sold: its first payment, as a parked sale's order dates from when it was parked. */
+export const getSoldAt = (order: {
+  created_at: string | Date;
+  payment_collections?: { payments?: { captured_at?: string | Date | null }[] | null }[] | null;
+}): string => {
+  const paidAt = (order.payment_collections ?? [])
+    .flatMap((collection) => collection.payments ?? [])
+    .flatMap((payment) => (payment.captured_at ? [String(payment.captured_at)] : []))
+    .sort();
+  return paidAt[0] ?? String(order.created_at);
+};
+
+/**
+ * The time to put on a receipt printed again, or nothing for an order that never printed at a
+ * till. A till's sale is known by its register session or by the product details its lines carry.
+ */
+export const getReprintedAt = (order: {
+  items?: { metadata?: Record<string, unknown> | null }[] | null;
+  metadata?: Record<string, unknown> | null;
+}): Date | undefined => {
+  const isTillSale =
+    !!order.metadata?.register_session_id ||
+    (order.items ?? []).some((item) => item.metadata?.product_title !== undefined);
+  return isTillSale ? new Date() : undefined;
+};
 
 export type ReceiptLabels = {
   title: string;
@@ -58,6 +85,7 @@ export type ReceiptLabels = {
   swift: string;
   reference: string;
   thankYou: string;
+  reprintedOn: string;
 };
 
 export const DEFAULT_RECEIPT_LABELS: ReceiptLabels = {
@@ -89,6 +117,7 @@ export const DEFAULT_RECEIPT_LABELS: ReceiptLabels = {
   swift: "SWIFT",
   reference: "Reference",
   thankYou: "Thank you for your visit!",
+  reprintedOn: "Reprinted on",
 };
 
 // Text layout widths come from the toolkit; only the PDF sizing is local.
@@ -125,7 +154,7 @@ const buildReceiptDoc = (
   const fmtCurrency = (amount: number): string =>
     formatCurrencyRaw(amount, data.currency);
 
-  const currentDate = new Date();
+  const saleDate = data.soldAt ?? new Date();
 
   const headerLines = [
     data.companyName,
@@ -136,8 +165,8 @@ const buildReceiptDoc = (
   ].filter((line): line is string => Boolean(line));
 
   const metaRows = [
-    { label: labels.date, value: formatDateOnly(currentDate) },
-    { label: labels.time, value: formatTimeOnly(currentDate) },
+    { label: labels.date, value: formatDateOnly(saleDate) },
+    { label: labels.time, value: formatTimeOnly(saleDate) },
     { label: labels.order, value: `#${data.orderDisplayId}` },
   ];
 
@@ -223,7 +252,10 @@ const buildReceiptDoc = (
     totalRows,
     paymentRows,
     messages,
-    footerLines: [data.footer || labels.thankYou],
+    footerLines: [
+      data.footer || labels.thankYou,
+      ...(data.reprintedAt ? [`${labels.reprintedOn} ${formatDateTime(data.reprintedAt)}`] : []),
+    ],
   };
 };
 
@@ -249,19 +281,87 @@ const buildReceipt = (
   return text;
 };
 
+const GEORGIAN = /([\u10A0-\u10FF\u1C90-\u1CBF]+)/;
+const GEORGIAN_FONT = "NotoSansGeorgian";
+
+/** The PDF's built-in font has only Latin-1; Georgian has its own font, the rest is romanized. */
+const pdfText = (text: string): string =>
+  text
+    // "translit" drops letters such as ł; this table has them.
+    .replace(/[\u0100-\u017F]+/g, (part) => sanitizePrinterString(part, "cp852"))
+    .replace(/[^\n\u0020-\u00FF\u10A0-\u10FF\u1C90-\u1CBF]+/g, (part) => sanitizePrinterString(part, "translit"));
+
+type GeorgianFont = { regular: string; bold: string };
+
+const loadGeorgianFont = async (): Promise<GeorgianFont> => {
+  const [regular, bold] = await Promise.all([
+    import("@/assets/fonts/noto-sans-georgian/NotoSansGeorgian-Regular.ttf?inline"),
+    import("@/assets/fonts/noto-sans-georgian/NotoSansGeorgian-Bold.ttf?inline"),
+  ]);
+  const base64 = (dataUrl: string) => dataUrl.slice(dataUrl.indexOf(",") + 1);
+  return { regular: base64(regular.default), bold: base64(bold.default) };
+};
+
 const buildReceiptPDF = async (data: ReceiptData, paperWidth: PaperWidth = "80mm", labels: ReceiptLabels = DEFAULT_RECEIPT_LABELS): Promise<Uint8Array> => {
   // jsPDF is heavy — load it only when a PDF is actually exported.
   const { jsPDF } = await import("jspdf");
+  const georgian = GEORGIAN.test(JSON.stringify([data, labels])) ? await loadGeorgianFont() : null;
+  // Drawn once to measure: one page as long as the receipt, however many lines it has.
+  const { height } = drawReceiptPDF(jsPDF, data, paperWidth, labels, georgian, 200);
+  const { doc } = drawReceiptPDF(jsPDF, data, paperWidth, labels, georgian, height);
+  return new Uint8Array(doc.output("arraybuffer"));
+};
+
+const drawReceiptPDF = (
+  JsPDF: typeof jsPDF,
+  data: ReceiptData,
+  paperWidth: PaperWidth,
+  labels: ReceiptLabels,
+  georgian: GeorgianFont | null,
+  pageHeight: number
+): { doc: jsPDF; height: number } => {
   const { pdfPageWidth, pdfMargin, maxItemTitleLen } = PAPER_CONFIG[paperWidth];
-  const doc = new jsPDF({
+  const doc = new JsPDF({
     orientation: "portrait",
     unit: "mm",
-    format: [pdfPageWidth, 200],
+    format: [pdfPageWidth, pageHeight],
   });
 
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = pdfMargin;
   let yPosition = 8;
+
+  if (georgian) {
+    for (const [style, font] of [["normal", georgian.regular], ["bold", georgian.bold]] as const) {
+      doc.addFileToVFS(`${GEORGIAN_FONT}-${style}.ttf`, font);
+      doc.addFont(`${GEORGIAN_FONT}-${style}.ttf`, GEORGIAN_FONT, style);
+    }
+  }
+
+  /** Splits text where the font changes, and measures it; the current font is kept. */
+  const measure = (text: string) => {
+    const { fontName, fontStyle } = doc.getFont();
+    const runs = pdfText(text).split(GEORGIAN).filter(Boolean).map((run) => {
+      const font = GEORGIAN.test(run) ? GEORGIAN_FONT : fontName;
+      const style = font === GEORGIAN_FONT && fontStyle !== "bold" ? "normal" : fontStyle;
+      doc.setFont(font, style);
+      return { run, font, style, width: doc.getTextWidth(run) };
+    });
+    doc.setFont(fontName, fontStyle);
+    return { runs, width: runs.reduce((sum, { width }) => sum + width, 0) };
+  };
+
+  const drawText = (text: string, x: number, align: "left" | "center" | "right" = "left") => {
+    const { fontName, fontStyle } = doc.getFont();
+    const { runs, width } = measure(text);
+    let left = align === "center" ? x - width / 2 : align === "right" ? x - width : x;
+    for (const { run, font, style, width: runWidth } of runs) {
+      doc.setFont(font, style);
+      doc.text(run, left, yPosition);
+      left += runWidth;
+    }
+    doc.setFont(fontName, fontStyle);
+  };
 
   // Helper to add text with alignment
   const addText = (
@@ -280,7 +380,7 @@ const buildReceiptPDF = async (data: ReceiptData, paperWidth: PaperWidth = "80mm
       ? pageWidth - margin 
       : margin;
     
-    doc.text(text, xPosition, yPosition, { align });
+    drawText(text, xPosition, align);
     yPosition += lineSpacing;
   };
 
@@ -297,10 +397,13 @@ const buildReceiptPDF = async (data: ReceiptData, paperWidth: PaperWidth = "80mm
   const addTwoColumn = (label: string, value: string, labelBold: boolean = false, lineSpacing: number = 4.5) => {
     doc.setFontSize(9);
     doc.setFont("helvetica", labelBold ? "bold" : "normal");
-    doc.text(label, margin, yPosition);
-    
+    drawText(label, margin);
+    const labelWidth = measure(label).width;
+
     doc.setFont("helvetica", "normal");
-    doc.text(value, pageWidth - margin, yPosition, { align: "right" });
+    // Georgian names are long: on narrow paper a value that would run into its label goes below it.
+    if (labelWidth + measure(value).width + 2 > pageWidth - 2 * margin) yPosition += 4;
+    drawText(value, pageWidth - margin, "right");
     yPosition += lineSpacing;
   };
 
@@ -327,9 +430,9 @@ const buildReceiptPDF = async (data: ReceiptData, paperWidth: PaperWidth = "80mm
   addSeparator("thin", 0, 4);
 
   // Order Information
-  const currentDate = new Date();
-  const dateStr = formatDateOnly(currentDate);
-  const timeStr = formatTimeOnly(currentDate);
+  const saleDate = data.soldAt ?? new Date();
+  const dateStr = formatDateOnly(saleDate);
+  const timeStr = formatTimeOnly(saleDate);
   
   addTwoColumn(labels.date + ":", dateStr, false, 5);
   addTwoColumn(labels.time + ":", timeStr, false, 5);
@@ -363,7 +466,7 @@ const buildReceiptPDF = async (data: ReceiptData, paperWidth: PaperWidth = "80mm
       ? toNumber(item.total)
       : toNumber(item.unit_price) * toNumber(item.quantity);
 
-    const itemTitle = String(item.title || "").substring(0, Math.max(10, maxItemTitleLen - 7));
+    const itemTitle = pdfText(String(item.title || "")).substring(0, Math.max(10, maxItemTitleLen - 7));
     const totalStr = formatCurrencyRaw(itemTotal, data.currency);
     
     // Item name and total
@@ -373,7 +476,7 @@ const buildReceiptPDF = async (data: ReceiptData, paperWidth: PaperWidth = "80mm
     const qtyPrice = `${toNumber(item.quantity)} × ${formatCurrencyRaw(toNumber(item.unit_price), data.currency)}`;
     doc.setFontSize(8);
     doc.setFont("helvetica", "normal");
-    doc.text(`  ${qtyPrice}`, margin + 2, yPosition);
+    drawText(`  ${qtyPrice}`, margin + 2);
     yPosition += 4;
 
     // Item discount if any
@@ -381,7 +484,7 @@ const buildReceiptPDF = async (data: ReceiptData, paperWidth: PaperWidth = "80mm
       const discountStr = `-${formatCurrencyRaw(toNumber(item.discount_total), data.currency)}`;
       doc.setFontSize(8);
       doc.setFont("helvetica", "italic");
-      doc.text(`  ${labels.discount}: ${discountStr}`, margin + 2, yPosition);
+      drawText(`  ${labels.discount}: ${discountStr}`, margin + 2);
       yPosition += 4;
     }
     
@@ -441,10 +544,14 @@ const buildReceiptPDF = async (data: ReceiptData, paperWidth: PaperWidth = "80mm
   // Footer
   addSeparator("thin", 4, 4);
   addText(data.footer || labels.thankYou, "center", 9, false, 5);
+  if (data.reprintedAt) {
+    addText(`${labels.reprintedOn} ${formatDateTime(data.reprintedAt)}`, "center", 8, false, 4);
+  }
   addSpacing(3);
   addSeparator("thick", 0, 0);
 
-  return new Uint8Array(doc.output("arraybuffer"));
+  // Never shorter than wide: jsPDF would turn a portrait page on its side.
+  return { doc, height: Math.max(yPosition + margin, pdfPageWidth) };
 };
 
 export { buildReceipt, buildReceiptDoc, buildReceiptPDF };

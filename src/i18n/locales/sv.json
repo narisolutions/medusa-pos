@@ -631,7 +631,8 @@
     "preview_title": "Kvittoförhandsvisning",
     "preview_title_bill": "Förhandsgranskning av nota",
     "preview_description": "Det standardskrivaren skriver ut för ordern, i dess pappersbredd och med butikens logotyp.",
-    "preview_sale_note": "Det den här försäljningen skriver ut när den är betald. Ordernumret tilldelas när betalningen är klar."
+    "preview_sale_note": "Det den här försäljningen skriver ut när den är betald. Ordernumret tilldelas när betalningen är klar.",
+    "reprinted_on": "Utskriven igen"
   },
   "handoff": {
     "title": "ÖVERFÖRINGSKVITTO",

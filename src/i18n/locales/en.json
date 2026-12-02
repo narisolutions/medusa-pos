@@ -631,7 +631,8 @@
     "preview_title": "Receipt preview",
     "preview_title_bill": "Bill preview",
     "preview_description": "What the default printer prints for this order, at its paper width and with the store logo.",
-    "preview_sale_note": "What this sale will print once paid. The order number is assigned when payment completes."
+    "preview_sale_note": "What this sale will print once paid. The order number is assigned when payment completes.",
+    "reprinted_on": "Reprinted on"
   },
   "handoff": {
     "title": "TRANSFER TICKET",
