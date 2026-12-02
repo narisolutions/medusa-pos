@@ -7,6 +7,7 @@
 | Accidental / premature mid-shift close | **Reopen** starts a second session for the day, float = counted cash; checkout is blocked until then so no cash goes untracked |
 | Overnight / multi-day stale open session | Force-close (reconcile) the old business day before opening today's |
 | Day rollover while app backgrounded | `visibilitychange` re-checks the business day and prompts if needed |
+| Day rollover while the app stays on screen | **Not detected**: a fullscreen till left on overnight keeps yesterday's session until the window is hidden and shown, or the app restarts |
 | Split payment | Only the **cash portion** counts toward expected |
 | Cash refund | **Subtracts** from expected |
 | Cancelled / voided order | **Excluded** from expected |

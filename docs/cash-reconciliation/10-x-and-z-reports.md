@@ -4,7 +4,7 @@ The till's own statement of a register session: what came in, by which tender, a
 the drawer reconciled. It is **non-fiscal**. A certified fiscal device, where the law
 requires one, issues the legal document; the till records that document's number.
 
-> **Status:** phase 1 built on `feat/x-z-reports`, not yet released. Phase 1 is till-only; phase 2 moves sessions and totals
+> **Status:** phase 1 released in v0.9.0. Phase 1 is till-only; phase 2 moves sessions and totals
 > to the backend (see [Portability](./09-portability.md#phase-2-sessions-on-the-backend)).
 
 ## Terms

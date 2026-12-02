@@ -5,7 +5,7 @@ total, the amount due and, for cash, what was handed over and the change. It is 
 customer never taps it. Its window is created so that it cannot take focus, and if the operating
 system focuses it anyway, the till takes focus straight back.
 
-**Status:** v1 built (unreleased). The same till PC drives a display-only monitor (HDMI, VGA or
+**Status:** v1, released as a preview in v0.10.0. The same till PC drives a display-only monitor (HDMI, VGA or
 USB-C) that the operating system sees as a second screen.
 
 ## Concepts
