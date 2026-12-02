@@ -184,6 +184,7 @@ const CloseRegisterDialog: React.FC<Props> = ({
                 type="button"
                 size="lg"
                 className="flex-2"
+                disabled={isLoading || salesFailed}
                 loading={isSubmitting}
                 onClick={() => pending && commitClose(pending)}
               >

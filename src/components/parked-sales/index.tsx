@@ -47,7 +47,7 @@ const ParkedSales: React.FC = () => {
     handleFiltersChange,
   } = useParkedSalesWithData();
 
-  const { parkCurrentSale, resumeParkedSale, discardParkedSale, canCreateDraftOrder } =
+  const { parkCurrentSale, resumeParkedSale, discardParkedSale, refuseWhileSaving, canCreateDraftOrder } =
     useParkedSales();
 
   const items = useCartStore((state) => state.items);
@@ -106,11 +106,12 @@ const ParkedSales: React.FC = () => {
 
   const handleDiscardThenResume = useCallback(async () => {
     if (!pendingResume) return;
+    if (refuseWhileSaving()) return;
     const target = pendingResume;
     releaseDraftOrder();
     setPendingResume(null);
     await resume(target.id);
-  }, [pendingResume, releaseDraftOrder, resume]);
+  }, [pendingResume, refuseWhileSaving, releaseDraftOrder, resume]);
 
   const handleConfirmDiscard = useCallback(async () => {
     if (!pendingDiscard) return;

@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { setLocale } from "@/i18n";
 import { AdminOrder, AdminStore } from "@medusajs/types";
 import {
   allocateRefund,
@@ -132,5 +133,16 @@ describe("groupProvidersForTill", () => {
       till: ["pp_banktransfer_pos", "pp_cash_pos", "pp_system_default", "pp_tbc_pos"],
       other: ["pp_bog_wineland", "pp_bolt_delivery"],
     });
+  });
+});
+
+describe("payment names on a till in another language", () => {
+  it("translates the bank transfer the till doesn't configure", async () => {
+    await setLocale("ka");
+    try {
+      expect(providerDisplayName("pp_banktransfer_pos")).toBe("საბანკო გადარიცხვა");
+    } finally {
+      await setLocale("en");
+    }
   });
 });

@@ -273,7 +273,17 @@
     "new_sale": "Nouvelle vente",
     "view_order": "Voir la commande",
     "new_sale_hint": "Scanner l'article suivant lance aussi une nouvelle vente.",
-    "quick_keys_label": "Touches rapides"
+    "quick_keys_label": "Touches rapides",
+    "payment_in_progress": "Cette vente est en cours de paiement, rien n'a été ajouté. Terminez ou fermez le paiement, puis scannez à nouveau.",
+    "scan_again": "Ce scan était trop rapide et n'a pas été ajouté. Scannez l'article à nouveau.",
+    "only_more_available": "Plus que {{value}} disponibles en plus",
+    "only_available": "Seulement {{value}} disponibles",
+    "no_order_prepared": "La vente n'est pas prête pour le paiement. Fermez cette fenêtre et touchez à nouveau Paiement.",
+    "insufficient_cash": "Le montant reçu est inférieur au total",
+    "order_failed": "La commande n'a pas pu être créée. Veuillez réessayer.",
+    "pay_later_delivered": "Commande #{{displayId}} remise — paiement en attente",
+    "pay_later_not_delivered": "Commande #{{displayId}} créée, non remise — paiement en attente",
+    "cart_emptied": "le panier est vide"
   },
   "orders": {
     "search_placeholder": "Rechercher des commandes...",
@@ -574,7 +584,10 @@
     "just_now": "à l'instant",
     "minutes_ago": "il y a {{value}} min",
     "hours_ago": "il y a {{value}} h",
-    "days_ago": "il y a {{value}} j"
+    "days_ago": "il y a {{value}} j",
+    "discard_failed": "La vente n'a pas pu être supprimée. Elle est toujours dans En attente ; réessayez depuis cet écran.",
+    "still_saving": "La vente en cours est encore en train d'être enregistrée. Patientez un instant et réessayez.",
+    "resume_interrupted": "Une nouvelle vente a commencé, la vente en attente n'a donc pas été ouverte. Elle est toujours dans En attente."
   },
   "receipt": {
     "title": "TICKET DE CAISSE",
@@ -625,7 +638,8 @@
     "preview_title": "Aperçu du ticket",
     "preview_title_bill": "Aperçu de la note",
     "preview_description": "Ce que l'imprimante par défaut imprime pour cette commande, à sa largeur de papier et avec le logo de la boutique.",
-    "preview_sale_note": "Ce que cette vente imprimera une fois payée. Le numéro de commande est attribué à la fin du paiement."
+    "preview_sale_note": "Ce que cette vente imprimera une fois payée.",
+    "reprinted_on": "Réimprimé le"
   },
   "handoff": {
     "title": "TICKET DE TRANSFERT",

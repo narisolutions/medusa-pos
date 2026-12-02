@@ -21,7 +21,7 @@ export const useCloseRegister = (onDone: () => void) => {
     discrepancyThreshold,
     fiscalDevice,
   } = useRegister();
-  const { expectedCash, report, isLoading, isError, refetch } = useExpectedCash(session);
+  const { expectedCash, report, isFetching, isError, refetch } = useExpectedCash(session);
   const { print, currency } = useRegisterReport();
   const { getDefaultPrinter } = usePrinterService();
 
@@ -74,7 +74,7 @@ export const useCloseRegister = (onDone: () => void) => {
   const commitClose = useCallback(
     async (data: Forms["CloseRegister"]) => {
       // Stale or missing sales would freeze wrong totals into the Z for good.
-      if (!session || !report || isSubmitting || isError) return;
+      if (!session || !report || isSubmitting || isFetching || isError) return;
       setIsSubmitting(true);
       try {
         // The Z is these figures, frozen here; nothing recomputes them later.
@@ -102,6 +102,7 @@ export const useCloseRegister = (onDone: () => void) => {
       session,
       report,
       isSubmitting,
+      isFetching,
       isError,
       expectedCash,
       fiscalDevice,
@@ -119,7 +120,8 @@ export const useCloseRegister = (onDone: () => void) => {
     form,
     session,
     isSubmitting,
-    isLoading,
+    // Also while refreshing: the sale just made may not be in the figures yet.
+    isLoading: isFetching,
     salesFailed: isError,
     retrySales: refetch,
     expectedCash,

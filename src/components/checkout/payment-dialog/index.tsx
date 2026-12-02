@@ -45,6 +45,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
     showConfirmation,
     showPayLaterConfirmation,
     handleCashValueChange,
+    handleCashKeyDown,
     handleClose,
     handleQuickAmount,
     handleExactAmount,
@@ -69,7 +70,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
   const navigate = useNavigate();
 
   const isLoading = !draftOrder;
-  const { printOrderReceipt, buildReceiptDataFromOrder, buildReceiptPreview } = usePrinterService();
+  const { printOrderReceipt, getDefaultPrinter, buildReceiptDataFromOrder, buildReceiptPreview } = usePrinterService();
   const [receiptPreview, setReceiptPreview] = useState<ReceiptPreviewData | null>(null);
 
   // The receipt this sale will print: the draft's lines and totals, paid as the screen says.
@@ -96,7 +97,8 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
     if (!completed) return;
     setIsReprinting(true);
     try {
-      await printOrderReceipt(completed.order);
+      // With automatic printing off, this button prints the first copy.
+      await printOrderReceipt(completed.order, { reprint: getDefaultPrinter()?.autoPrintReceipt !== false });
       toast.success(t("orders.receipt_sent_to_printer"));
     } catch {
       toast.error(t("orders.receipt_did_not_print"));
@@ -285,6 +287,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                           onChange={(e) =>
                             handleCashValueChange(e.target.value)
                           }
+                          onKeyDown={handleCashKeyDown}
                           placeholder="0.00"
                           className="text-5xl h-24 text-right font-bold border-2 pr-16 rounded-lg"
                           step="0.01"

@@ -2,7 +2,7 @@ import React from "react";
 import { AdminOrder } from "@medusajs/types";
 import { Receipt } from "lucide-react";
 import { formatPrice, getOrderCurrency } from "@/utils/helpers";
-import { discountPerUnit } from "@/utils/pos/pricing";
+import { soldDiscountPerUnit } from "@/utils/pos/pricing";
 import { getOrderSaleTotal } from "@/utils/pos/payment";
 import { useTranslation } from "@/i18n";
 
@@ -28,8 +28,7 @@ const Summary: React.FC<SummaryProps> = ({ order }) => {
       original_unit_price?: number;
     } | null | undefined;
     if (!meta?.item_discount) return acc;
-    const base = meta.original_unit_price ?? item.unit_price ?? 0;
-    return acc + discountPerUnit(meta.item_discount, base) * item.quantity;
+    return acc + soldDiscountPerUnit(meta.item_discount, meta.original_unit_price, item.unit_price ?? 0) * item.quantity;
   }, 0);
 
   const displayed_discount = (discount_total ?? 0) + itemDiscountsTotal;

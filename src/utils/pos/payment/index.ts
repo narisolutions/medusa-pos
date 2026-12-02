@@ -70,7 +70,6 @@ export function getOrderPaymentMethodLabel(
 const KNOWN_PROVIDER_NAMES: Record<string, string> = {
   bog: "BOG",
   tbc: "TBC",
-  banktransfer: "Bank transfer",
   paypal: "PayPal",
 };
 
@@ -83,6 +82,7 @@ export function providerDisplayName(providerId: string): string {
   const parts = providerId.replace(/^pp_/i, "").split("_").filter(Boolean);
   const provider = (parts.length > 1 ? parts.slice(0, -1) : parts).join("_").toLowerCase();
   if (!provider) return providerId;
+  if (provider === "banktransfer") return translate("settings.store.type_bank_transfer");
   return (
     KNOWN_PROVIDER_NAMES[provider] ??
     provider

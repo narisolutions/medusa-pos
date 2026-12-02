@@ -273,7 +273,17 @@
     "new_sale": "New sale",
     "view_order": "View order",
     "new_sale_hint": "Scanning the next item also starts a new sale.",
-    "quick_keys_label": "Quick keys"
+    "quick_keys_label": "Quick keys",
+    "payment_in_progress": "This sale is being paid, so nothing was added. Finish or close the payment, then scan again.",
+    "scan_again": "That scan was too quick and was not added. Scan the item again.",
+    "only_more_available": "Only {{value}} more available",
+    "only_available": "Only {{value}} available",
+    "no_order_prepared": "The sale is not ready for payment. Close this window and tap Payment again.",
+    "insufficient_cash": "The cash received is less than the total",
+    "order_failed": "The order could not be created. Please try again.",
+    "pay_later_delivered": "Order #{{displayId}} delivered — payment outstanding",
+    "pay_later_not_delivered": "Order #{{displayId}} created, not delivered — payment outstanding",
+    "cart_emptied": "the cart is empty"
   },
   "orders": {
     "search_placeholder": "Search orders...",
@@ -574,7 +584,10 @@
     "just_now": "just now",
     "minutes_ago": "{{value}} min ago",
     "hours_ago": "{{value}} h ago",
-    "days_ago": "{{value}} d ago"
+    "days_ago": "{{value}} d ago",
+    "discard_failed": "The sale could not be deleted. It is still in Parked; try again there.",
+    "still_saving": "The current sale is still being saved. Wait a moment and try again.",
+    "resume_interrupted": "A new sale was started, so the parked one was not opened. It is still in Parked."
   },
   "receipt": {
     "title": "SALES RECEIPT",
@@ -625,7 +638,8 @@
     "preview_title": "Receipt preview",
     "preview_title_bill": "Bill preview",
     "preview_description": "What the default printer prints for this order, at its paper width and with the store logo.",
-    "preview_sale_note": "What this sale will print once paid. The order number is assigned when payment completes."
+    "preview_sale_note": "What this sale will print once paid.",
+    "reprinted_on": "Reprinted on"
   },
   "handoff": {
     "title": "TRANSFER TICKET",

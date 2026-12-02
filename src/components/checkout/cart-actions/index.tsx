@@ -53,6 +53,7 @@ const CartActions: React.FC = () => {
               key={key}
               size="lg"
               selected={selectedPaymentMethod === key}
+              disabled={isPreparingPayment}
               onClick={() => setPaymentMethod(key)}
               icon={<Icon className="size-8" />}
               label={<span className="wrap-break-word">{label}</span>}
@@ -63,17 +64,19 @@ const CartActions: React.FC = () => {
 
       <div className="p-4 border-t border-theme-border bg-surface flex flex-col gap-3">
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-          <Tile icon={<Hash />} label={t("checkout.quantity_button")} onClick={() => setQtyOpen(true)} />
+          <Tile icon={<Hash />} label={t("checkout.quantity_button")} disabled={isPreparingPayment} onClick={() => setQtyOpen(true)} />
           <Tile
             icon={<Percent />}
             label={t("checkout.discount_button")}
             subline={discountAmount > 0 ? `-${formatPrice(discountAmount, currency)}` : undefined}
+            disabled={isPreparingPayment}
             onClick={() => setDiscountOpen(true)}
           />
           <Tile
             icon={<MessageSquare />}
             label={t("checkout.comment_button")}
             subline={orderComment ? <span className="line-clamp-1 break-all">{orderComment}</span> : undefined}
+            disabled={isPreparingPayment}
             onClick={() => setCommentOpen(true)}
           />
           <Tile
@@ -81,18 +84,19 @@ const CartActions: React.FC = () => {
             label={t("checkout.customer_button")}
             subline={customerEmail ? <span className="line-clamp-1 break-all">{customerEmail}</span> : undefined}
             className={customerEmail ? "border-info bg-info-subtle" : undefined}
+            disabled={isPreparingPayment}
             onClick={() => setCustomerOpen(true)}
           />
           <Tile
             icon={<Bookmark />}
             label={t("checkout.park_button")}
-            disabled={loading || isEmpty}
+            disabled={loading || isPreparingPayment || isEmpty}
             onClick={() => setParkOpen(true)}
           />
           <Tile
             icon={<Trash2 className="text-danger-text" />}
             label={t("checkout.clear_cart_button")}
-            disabled={loading || isEmpty}
+            disabled={loading || isPreparingPayment || isEmpty}
             onClick={() => void handleClearItems()}
           />
           <Tile

@@ -89,7 +89,6 @@ interface ReceiptData {
   items: ReceiptItem[];
   subtotal: number;
   tax: number;
-  taxRate?: number;
   discount?: number;
   total: number;
   currency: string;
@@ -107,6 +106,10 @@ interface ReceiptData {
   /** Where to send the outstanding amount; printed only on an unpaid receipt. */
   bankDetails?: { beneficiary?: string; accounts: { bankName?: string; iban: string; swift?: string }[] };
   footer?: string;
+  /** When the sale was made; a first print leaves it out and carries the time it prints. */
+  soldAt?: string;
+  /** Set on a reprint, which says when it was printed again. */
+  reprintedAt?: Date;
 }
 
 type CartItem = AdminAddDraftOrderItem;

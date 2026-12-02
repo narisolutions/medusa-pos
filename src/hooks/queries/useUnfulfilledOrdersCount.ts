@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { UseQueryResult } from "@tanstack/react-query";
 import { AdminOrder } from "@medusajs/types";
+import { isToFulfil } from "@/utils/orders/status";
 import { useQueryRecentOrders } from "./useQueryRecentOrders";
 
 const countUnfulfilled = (orders: AdminOrder[]): number =>
-  orders.filter((order) => order.fulfillment_status === "not_fulfilled").length;
+  orders.filter(isToFulfil).length;
 
 // The scan is heavy (see useQueryRecentOrders); started at once it competes with the
 // screen being opened. A badge can wait a few seconds.

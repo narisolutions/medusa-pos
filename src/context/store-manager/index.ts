@@ -126,6 +126,7 @@ function createStoreManagerStore() {
     deleteStore: async (id) => {
       const stores = get().stores.filter((s) => s.id !== id);
       const wasActive = get().activeStoreId === id;
+      const deletedUrl = get().activeStore?.backendUrl;
 
       await invoke("delete_store_url", { storeId: id });
       await storage.setItem<StoredStore[]>(
@@ -140,11 +141,14 @@ function createStoreManagerStore() {
         if (next && nextId) {
           await storage.setItem("active_store_id", nextId);
           await invoke("set_active_backend", { storeId: nextId });
+          // Without this the app keeps talking to the deleted store's server.
+          if (next.backendUrl !== deletedUrl) await resetOnBackendChange();
           const { initializeSdk } = await import("@/config/medusa");
           await initializeSdk();
         } else {
           await storage.removeItem("active_store_id");
           await invoke("clear_active_backend");
+          await resetOnBackendChange();
         }
 
         set({ stores, activeStoreId: nextId, activeStore: next });

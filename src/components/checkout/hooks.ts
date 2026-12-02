@@ -2,12 +2,13 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from "react";
 import { toast } from "sonner";
 import { useDraftOrder } from "@/hooks/draft-order/useDraftOrder";
-import { useParkedSales, isGuardError } from "@/hooks/draft-order/useParkedSales";
+import { useParkedSales, isGuardError, isSaleSaving, whileSaving } from "@/hooks/draft-order/useParkedSales";
 import { useCartStore } from "@/context/cart";
 import { useRegister } from "@/context/register";
 import { useQueryRegion } from "@/hooks/queries/useQueryRegion";
@@ -56,6 +57,7 @@ type CheckoutContextValue = {
   currency: string;
   isPaymentModalOpen: boolean;
   isPreparingPayment: boolean;
+  isPaymentInProgress: () => boolean;
   handleOpenModal: () => Promise<void>;
   handleCloseModal: () => void;
   handleParkSale: (label?: string) => Promise<boolean>;
@@ -87,6 +89,13 @@ const CheckoutContext = createContext<CheckoutContextValue | undefined>(
   undefined
 );
 
+// Outside the component: a barcode lookup or an Undo from before Pay was tapped must see it too.
+let isPaying = false;
+
+/** True while this sale is being paid; a paid cart is empty, so the next sale can start. */
+const isPaymentInProgress = (): boolean =>
+  isPaying && useCartStore.getState().items.length > 0;
+
 const useProvideCheckout = (): CheckoutContextValue => {
   const { t } = useTranslation();
   const { data: store } = useQueryStore();
@@ -96,12 +105,13 @@ const useProvideCheckout = (): CheckoutContextValue => {
   );
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isPreparingPayment, setIsPreparingPayment] = useState(false);
+  useEffect(() => () => void (isPaying = false), []);
 
   const items = useCartStore((state) => state.items);
   const draftOrderId = useCartStore((state) => state.draftOrderId);
   const updateItemQuantity = useCartStore((state) => state.updateItemQuantity);
   const removeItem = useCartStore((state) => state.removeItem);
-  const clearItems = useCartStore((state) => state.clearItems);
+  const releaseDraftOrder = useCartStore((state) => state.releaseDraftOrder);
   const getTotalPrice = useCartStore((state) => state.getTotalPrice);
   const setSelectedItemId = useCartStore((state) => state.setSelectedItemId);
   const selectedItemId = useCartStore((state) => state.selectedItemId);
@@ -123,10 +133,11 @@ const useProvideCheckout = (): CheckoutContextValue => {
     defaultRegion?.currency_code?.toUpperCase() ?? "USD";
 
   const { enabled: registerEnabled, isOpen: registerOpen } = useRegister();
-  const { ensureDraftOrderSynced, parkCurrentSale } = useParkedSales();
+  const { ensureDraftOrderSynced, parkCurrentSale, refuseWhileSaving } = useParkedSales();
 
   const handleRemoveItem = useCallback(
     (itemId: string) => {
+      if (isPaymentInProgress()) return;
       const index = items.findIndex(
         (item: CartItem) => item.variant_id === itemId
       );
@@ -138,6 +149,10 @@ const useProvideCheckout = (): CheckoutContextValue => {
         action: currentItem && {
           label: t("common.undo"),
           onClick: () => {
+            if (isPaymentInProgress()) {
+              handleErrorToast(t("checkout.payment_in_progress"));
+              return;
+            }
             // Put the line back where it was, keeping anything scanned since.
             const now = useCartStore.getState().items;
             if (now.some((item) => item.variant_id === itemId)) return;
@@ -151,6 +166,8 @@ const useProvideCheckout = (): CheckoutContextValue => {
 
   const handleQuantityChange = useCallback(
     (itemId: string, delta: number) => {
+      // Not only the disabled button: one held down when Pay was tapped keeps repeating.
+      if (isPaymentInProgress()) return;
       const currentItem = items.find(
         (item: CartItem) => item.variant_id === itemId
       );
@@ -174,6 +191,7 @@ const useProvideCheckout = (): CheckoutContextValue => {
   );
 
   const handleOpenModal = useCallback(async () => {
+    if (useCartStore.getState().items.length === 0 || refuseWhileSaving()) return;
     try {
       if (registerEnabled && !registerOpen) {
         handleErrorToast(t("checkout.register_closed"));
@@ -186,11 +204,14 @@ const useProvideCheckout = (): CheckoutContextValue => {
       }
 
       // Shared with park, so both paths apply the same create-or-sync guards.
+      isPaying = true;
       setIsPreparingPayment(true);
       await ensureDraftOrderSynced();
+      if (useCartStore.getState().items.length === 0) throw new Error(t("checkout.cart_emptied"));
 
       setIsPaymentModalOpen(true);
     } catch (error) {
+      isPaying = false;
       if (isGuardError(error)) return;
       handleErrorToast(t("checkout.failed_to_prepare_checkout", { error: (error as Error).message }));
     } finally {
@@ -198,6 +219,7 @@ const useProvideCheckout = (): CheckoutContextValue => {
     }
   }, [
     ensureDraftOrderSynced,
+    refuseWhileSaving,
     metadata.payment_method,
     registerEnabled,
     registerOpen,
@@ -205,6 +227,7 @@ const useProvideCheckout = (): CheckoutContextValue => {
   ]);
 
   const handleCloseModal = useCallback(() => {
+    isPaying = false;
     setIsPaymentModalOpen(false);
   }, []);
 
@@ -214,15 +237,17 @@ const useProvideCheckout = (): CheckoutContextValue => {
   );
 
   const handleClearItems = useCallback(async () => {
+    if (refuseWhileSaving()) return;
     const snapshotItems = items;
     const snapshotMetadata = metadata;
-    clearItems();
+    // Detached before the delete, so the next customer's items are not tied to this draft.
+    releaseDraftOrder();
 
     toast.success(t("checkout.cart_cleared"), {
       action: {
         label: t("common.undo"),
         onClick: () => {
-          // The draft is already deleted, so Undo restores a fresh sale; only into an empty cart.
+          // The draft is being deleted, so Undo restores a fresh sale; only into an empty cart.
           if (useCartStore.getState().items.length > 0) return;
           setItems(snapshotItems);
           setCartMetadata(snapshotMetadata);
@@ -231,9 +256,13 @@ const useProvideCheckout = (): CheckoutContextValue => {
     });
 
     if (draftOrderId) {
-      await deleteDraftOrder();
+      try {
+        await deleteDraftOrder(draftOrderId);
+      } catch {
+        toast.error(t("parked.discard_failed"));
+      }
     }
-  }, [clearItems, deleteDraftOrder, draftOrderId, items, metadata, setItems, setCartMetadata, t]);
+  }, [refuseWhileSaving, releaseDraftOrder, deleteDraftOrder, draftOrderId, items, metadata, setItems, setCartMetadata, t]);
 
   const getTotal = useCallback(() => getTotalPrice(), [getTotalPrice]);
 
@@ -266,6 +295,7 @@ const useProvideCheckout = (): CheckoutContextValue => {
 
   const attachCustomerToDraftOrder = useCallback(
     async (customerId: string | null, email: string | null) => {
+      if (isSaleSaving()) throw new Error(t("parked.still_saving"));
       try {
         updateMetadata({
           customer_email: email || undefined,
@@ -273,7 +303,7 @@ const useProvideCheckout = (): CheckoutContextValue => {
         } as Partial<DraftOrderMetadata>);
 
         if (draftOrderId) {
-          await updateDraftOrderCustomer(draftOrderId, customerId, email);
+          await whileSaving(() => updateDraftOrderCustomer(draftOrderId, customerId, email));
         }
       } catch (error) {
         updateMetadata({
@@ -283,7 +313,7 @@ const useProvideCheckout = (): CheckoutContextValue => {
         throw error;
       }
     },
-    [draftOrderId, updateMetadata, updateDraftOrderCustomer]
+    [draftOrderId, updateMetadata, updateDraftOrderCustomer, t]
   );
 
   return useMemo(
@@ -294,6 +324,7 @@ const useProvideCheckout = (): CheckoutContextValue => {
       currency,
       isPaymentModalOpen,
       isPreparingPayment,
+      isPaymentInProgress,
       handleOpenModal,
       handleCloseModal,
       handleParkSale,

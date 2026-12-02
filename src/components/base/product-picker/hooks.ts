@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "@/i18n";
 import { useWedgeScanner } from "@/hooks/barcode/useWedgeScanner";
 import { useSerialScanner } from "@/hooks/barcode/useSerialScanner";
@@ -53,6 +53,8 @@ const useProductPicker = ({ products = [], inputRef, onSelect }: Props) => {
     isProcessing: false,
     failedBarcode: null,
   });
+
+  const isLookingUp = useRef(false);
 
   // Helper function to update state partially
   const updateFilterState = useCallback((updates: Partial<FilterState>) => {
@@ -140,7 +142,12 @@ const useProductPicker = ({ products = [], inputRef, onSelect }: Props) => {
 
   const handleBarcodeSubmit = useCallback(
     async (barcode: string) => {
-      if (isProcessing || !barcode) return;
+      if (!barcode) return;
+      if (isLookingUp.current) {
+        toast.error(t("checkout.scan_again"));
+        playSound("scanError");
+        return;
+      }
 
       if (!salesChannelId) {
         setNeedsWarning(true);
@@ -149,6 +156,7 @@ const useProductPicker = ({ products = [], inputRef, onSelect }: Props) => {
         return;
       }
 
+      isLookingUp.current = true;
       try {
         updateFilterState({ isProcessing: true, failedBarcode: null });
 
@@ -177,11 +185,11 @@ const useProductPicker = ({ products = [], inputRef, onSelect }: Props) => {
         handleErrorToast(error, { posEndpointError: true });
         playSound("scanError");
       } finally {
+        isLookingUp.current = false;
         updateFilterState({ isProcessing: false });
       }
     },
     [
-      isProcessing,
       pick,
       updateFilterState,
       salesChannelId,
@@ -198,13 +206,11 @@ const useProductPicker = ({ products = [], inputRef, onSelect }: Props) => {
   useSerialScanner({
     scanner,
     onScan: handleBarcodeSubmit,
-    enabled: !isProcessing,
   });
 
   useWedgeScanner({
     onScan: handleBarcodeSubmit,
     inputRef,
-    enabled: !isProcessing,
   });
 
   const handleInputChange = useCallback(

@@ -83,8 +83,7 @@ the X/Z reports read the same query and share the limit until then.
 **Impact.** The sidebar's unfulfilled-orders badge can undercount when unfulfilled
 orders are older than the newest 1,000. The response is also large, because computing
 fulfillment status makes Medusa include every order's line items. The same count is shown on the
-Orders page's "To fulfil" button. An order cancelled before it was fulfilled is still counted,
-because Medusa keeps its fulfillment status at "not fulfilled".
+Orders page's "To fulfil" button.
 
 **Cause.** The order list route cannot filter by `fulfillment_status`, so the count is
 taken on the device over the newest 1,000 orders (`useQueryRecentOrders`).

@@ -32,6 +32,20 @@ class GuardError extends Error {
 const isGuardError = (error: unknown): boolean =>
   !!(error as { handled?: boolean } | null)?.handled;
 
+// Saves still running, on any screen: the cashier can leave checkout while one is.
+let savesRunning = 0;
+
+const isSaleSaving = (): boolean => savesRunning > 0;
+
+const whileSaving = async <T>(save: () => Promise<T>): Promise<T> => {
+  savesRunning += 1;
+  try {
+    return await save();
+  } finally {
+    savesRunning -= 1;
+  }
+};
+
 /**
  * Park / resume / discard, shared by the checkout page and the parked-sales page.
  *
@@ -69,6 +83,13 @@ const useParkedSales = () => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.draftOrders.all });
   }, [queryClient]);
 
+  /** Tells the cashier to wait while the current sale is being saved, as it would lose its draft. */
+  const refuseWhileSaving = useCallback((): boolean => {
+    if (!isSaleSaving()) return false;
+    handleErrorToast(t("parked.still_saving"));
+    return true;
+  }, [t]);
+
   /** Navigates to the store setting that unblocks draft creation. */
   const goToGuestEmailSetting = useCallback(() => {
     navigate(ROUTES.settingsSection("store"), { state: { setting: "guest-email" } });
@@ -82,15 +103,28 @@ const useParkedSales = () => {
     return !!(customerEmail || customerId || getGuestCustomerEmail(store));
   }, [draftOrderId, metadata, store]);
 
+  const syncUntilCurrent = useCallback(
+    async (targetId: string): Promise<void> => {
+      // Again for as long as the cart changes during a pass, or the change would go unpaid.
+      do {
+        await syncLocalChangesToDraftOrder(targetId);
+      } while (
+        !useCartStore.getState().isSynced &&
+        useCartStore.getState().draftOrderId === targetId
+      );
+    },
+    [syncLocalChangesToDraftOrder]
+  );
+
   /**
    * Creates the draft if needed and pushes local changes to it. Shared by park and
    * payment so both paths apply the same guards. Returns the draft id.
    */
-  const ensureDraftOrderSynced = useCallback(async (): Promise<string> => {
+  const createOrSyncDraft = useCallback(async (): Promise<string> => {
     if (isSynced && draftOrderId) return draftOrderId;
 
     if (draftOrderId) {
-      await syncLocalChangesToDraftOrder();
+      await syncUntilCurrent(draftOrderId);
       return draftOrderId;
     }
 
@@ -128,12 +162,12 @@ const useParkedSales = () => {
       countryCode
     );
 
-    await syncLocalChangesToDraftOrder(newDraftOrderId);
+    await syncUntilCurrent(newDraftOrderId);
     return newDraftOrderId;
   }, [
     isSynced,
     draftOrderId,
-    syncLocalChangesToDraftOrder,
+    syncUntilCurrent,
     defaultRegion,
     salesChannelId,
     metadata,
@@ -142,6 +176,11 @@ const useParkedSales = () => {
     goToGuestEmailSetting,
     t,
   ]);
+
+  const ensureDraftOrderSynced = useCallback(
+    (): Promise<string> => whileSaving(createOrSyncDraft),
+    [createOrSyncDraft]
+  );
 
   /**
    * Saves the cart to its draft and detaches it, freeing the till.
@@ -160,6 +199,8 @@ const useParkedSales = () => {
         handleErrorToast(t("checkout.register_closed"));
         return false;
       }
+
+      if (refuseWhileSaving()) return false;
 
       try {
         // Always written, so clearing the field (or "park without a name" on a sale that
@@ -193,6 +234,7 @@ const useParkedSales = () => {
       items.length,
       registerEnabled,
       registerOpen,
+      refuseWhileSaving,
       updateMetadata,
       ensureDraftOrderSynced,
       releaseDraftOrder,
@@ -252,6 +294,8 @@ const useParkedSales = () => {
    */
   const resumeParkedSale = useCallback(
     async (targetId: string): Promise<boolean> => {
+      if (refuseWhileSaving()) return false;
+
       let draftOrder;
       try {
         draftOrder = await fetchDraftOrder(targetId);
@@ -274,6 +318,12 @@ const useParkedSales = () => {
         ? reconcileStock(lines, availability)
         : { items: lines, warnings: [] };
 
+      // Started while this one loaded, perhaps already being paid; it must not be replaced.
+      if (useCartStore.getState().items.length > 0) {
+        handleErrorToast(t("parked.resume_interrupted"));
+        return false;
+      }
+
       adoptDraftOrder({
         draftOrderId: targetId,
         items: reconciled,
@@ -294,6 +344,7 @@ const useParkedSales = () => {
       return true;
     },
     [
+      refuseWhileSaving,
       fetchDraftOrder,
       readAvailability,
       adoptDraftOrder,
@@ -307,21 +358,28 @@ const useParkedSales = () => {
 
   const discardParkedSale = useCallback(
     async (targetId: string): Promise<void> => {
-      await deleteDraftOrder(targetId);
+      if (refuseWhileSaving()) return;
+      try {
+        await deleteDraftOrder(targetId);
+      } catch {
+        toast.error(t("parked.discard_failed"));
+        return;
+      }
       invalidate();
       toast.success(t("parked.discarded_toast"));
     },
-    [deleteDraftOrder, invalidate, t]
+    [refuseWhileSaving, deleteDraftOrder, invalidate, t]
   );
 
   return {
     isLoading,
     canCreateDraftOrder,
     ensureDraftOrderSynced,
+    refuseWhileSaving,
     parkCurrentSale,
     resumeParkedSale,
     discardParkedSale,
   };
 };
 
-export { useParkedSales, isGuardError };
+export { useParkedSales, isGuardError, isSaleSaving, whileSaving };
