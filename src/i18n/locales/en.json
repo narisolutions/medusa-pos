@@ -271,6 +271,7 @@
     "sale_complete": "Sale complete",
     "sale_outstanding": "Delivered — payment outstanding",
     "new_sale": "New sale",
+    "view_order": "View order",
     "new_sale_hint": "Scanning the next item also starts a new sale.",
     "quick_keys_label": "Quick keys"
   },

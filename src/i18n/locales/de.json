@@ -271,6 +271,7 @@
     "sale_complete": "Verkauf abgeschlossen",
     "sale_outstanding": "Übergeben — Zahlung offen",
     "new_sale": "Neuer Verkauf",
+    "view_order": "Bestellung ansehen",
     "new_sale_hint": "Das Scannen des nächsten Artikels startet ebenfalls einen neuen Verkauf.",
     "quick_keys_label": "Schnelltasten"
   },
