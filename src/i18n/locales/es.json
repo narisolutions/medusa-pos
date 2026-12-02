@@ -271,6 +271,7 @@
     "sale_complete": "Venta completada",
     "sale_outstanding": "Entregado — pago pendiente",
     "new_sale": "Nueva venta",
+    "view_order": "Ver pedido",
     "new_sale_hint": "Escanear el siguiente artículo también inicia una nueva venta.",
     "quick_keys_label": "Teclas rápidas"
   },

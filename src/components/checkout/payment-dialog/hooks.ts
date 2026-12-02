@@ -88,8 +88,8 @@ const useDraftOrderState = (draftOrderId?: string | null, isOpen?: boolean) => {
         draftOrderId,
         {
           fields:
-            // currency, customer and metadata: the receipt preview prints them.
-            "*items,*summary,*region,*sales_channel,*customer,subtotal,discount_total,tax_total,total,currency_code,email,metadata",
+            // display_id, currency, customer and metadata: the receipt preview prints them.
+            "display_id,*items,*summary,*region,*sales_channel,*customer,subtotal,discount_total,tax_total,total,currency_code,email,metadata",
         }
       );
 

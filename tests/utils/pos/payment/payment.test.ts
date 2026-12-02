@@ -6,6 +6,7 @@ import {
   getOrderChosenProviderId,
   getOrderPaymentMethodType,
   getPaymentMethodLabel,
+  providerDisplayName,
   groupProvidersForTill,
   paymentsCovering,
   type RefundablePayment,
@@ -75,9 +76,20 @@ describe("getPaymentMethodLabel", () => {
     expect(getPaymentMethodLabel(store, "pp_system_default")).toBe("Other");
   });
 
-  it("leaves any other unknown provider visible for diagnosis", () => {
-    expect(getPaymentMethodLabel(store, "pp_mystery")).toBe("pp_mystery");
+  it("names a provider the till doesn't configure from its id, never showing the id", () => {
+    expect(getPaymentMethodLabel(store, "pp_flitt_wineland")).toBe("Flitt");
+    expect(getPaymentMethodLabel(store, "pp_bog_wineland")).toBe("BOG");
+    expect(getPaymentMethodLabel(store, "pp_banktransfer_pos")).toBe("Bank transfer");
+    expect(getPaymentMethodLabel(store, "pp_stripe_stripe")).toBe("Stripe");
+    expect(getPaymentMethodLabel(store, "pp_mystery")).toBe("Mystery");
     expect(getPaymentMethodLabel(store, undefined)).toBe("");
+  });
+
+  it("reads multi-word and odd ids without losing them", () => {
+    expect(providerDisplayName("pp_pay-pal-express_web")).toBe("Pay Pal Express");
+    expect(providerDisplayName("pp_paypal_web")).toBe("PayPal");
+    expect(providerDisplayName("pp_")).toBe("pp_");
+    expect(providerDisplayName("custom")).toBe("Custom");
   });
 });
 

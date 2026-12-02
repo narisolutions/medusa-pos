@@ -4,7 +4,7 @@ The list of the till's closed register sessions, each with its Z. Today the clos
 stored (`closed_register_sessions`) but cannot be seen; the session book is the screen
 for them.
 
-> **Status:** built on `feat/x-z-reports` (phase 1, till-only), not yet released.
+> **Status:** released in v0.9.0 (phase 1, till-only).
 
 ## Where
 

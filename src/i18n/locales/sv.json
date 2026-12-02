@@ -271,6 +271,7 @@
     "sale_complete": "Försäljning klar",
     "sale_outstanding": "Utlämnad — betalning utestående",
     "new_sale": "Ny försäljning",
+    "view_order": "Visa order",
     "new_sale_hint": "Att skanna nästa vara startar också en ny försäljning.",
     "quick_keys_label": "Snabbknappar"
   },

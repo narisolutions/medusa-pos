@@ -56,8 +56,8 @@ export function getOrderChosenProviderId(order: AdminOrder): string | undefined 
 }
 
 /**
- * Returns the human-readable payment method label for an order.
- * Falls back to the raw provider_id if no matching configured method is found.
+ * Returns the human-readable payment method label for an order: the till's configured
+ * label, or a name read from the provider id for one the till doesn't configure.
  */
 export function getOrderPaymentMethodLabel(
   order: AdminOrder,
@@ -66,7 +66,34 @@ export function getOrderPaymentMethodLabel(
   return getPaymentMethodLabel(store, getOrderChosenProviderId(order));
 }
 
-/** The configured label for a provider id, e.g. "Cash"; the id itself when unconfigured. */
+/** Provider names whose usual spelling isn't the id capitalised. */
+const KNOWN_PROVIDER_NAMES: Record<string, string> = {
+  bog: "BOG",
+  tbc: "TBC",
+  banktransfer: "Bank transfer",
+  paypal: "PayPal",
+};
+
+/**
+ * A readable name from Medusa's provider id, `pp_<provider>_<config>`: "pp_flitt_wineland"
+ * is "Flitt", "pp_bog_wineland" is "BOG". For a web shop's providers, which the till's
+ * settings don't name.
+ */
+export function providerDisplayName(providerId: string): string {
+  const parts = providerId.replace(/^pp_/i, "").split("_").filter(Boolean);
+  const provider = (parts.length > 1 ? parts.slice(0, -1) : parts).join("_").toLowerCase();
+  if (!provider) return providerId;
+  return (
+    KNOWN_PROVIDER_NAMES[provider] ??
+    provider
+      .split(/[-_]/)
+      .filter(Boolean)
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" ")
+  );
+}
+
+/** The configured label for a provider id, e.g. "Cash"; otherwise a name read from the id. */
 export function getPaymentMethodLabel(
   store: AdminStore | null | undefined,
   providerId: string | null | undefined
@@ -81,7 +108,7 @@ export function getPaymentMethodLabel(
 
   // Medusa's own fallback for payments marked paid outside a provider; "pp_system_default" means nothing to staff.
   if (providerId.toLowerCase() === SYSTEM_DEFAULT_PROVIDER) return translate("orders.payment_other");
-  return providerId;
+  return providerDisplayName(providerId);
 }
 
 /**

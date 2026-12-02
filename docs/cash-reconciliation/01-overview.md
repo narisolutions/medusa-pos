@@ -16,7 +16,7 @@ A daily open/close register flow for a **single terminal**, fully local.
    difference exceeds a configurable threshold.
 4. **Optional** — print a short close summary on the existing receipt printer.
 
-**X/Z (built, unreleased):** the close summary becomes a **non-fiscal Z report**
+**X/Z (released v0.9.0):** the close summary becomes a **non-fiscal Z report**
 with a tender breakdown, an **X report** gives the same view live, drawer openings
 without a sale are logged, and a **session book** lists past closes. See
 [X and Z reports](./10-x-and-z-reports.md) and [Session book](./11-session-book.md).

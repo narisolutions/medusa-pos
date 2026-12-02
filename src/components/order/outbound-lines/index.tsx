@@ -1,5 +1,7 @@
 import React from "react";
 import { AdminProductVariant } from "@medusajs/types";
+import { Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Stepper } from "@/components/ui/stepper";
 import { formatPrice } from "@/utils/helpers";
 import { getVariantAvailableQuantity, getVariantUnitPrice } from "@/utils/pos/cart";
@@ -13,7 +15,7 @@ interface Props {
   disabled: boolean;
 }
 
-/** The goods going out, each with its price and a −/+ quantity. */
+/** The goods going out, each with its price, a −/+ quantity and a bin, as in the checkout cart. */
 const OutboundLines: React.FC<Props> = ({ lines, currency, changeQuantity, disabled }) => {
   const { t } = useTranslation();
   return (
@@ -38,9 +40,21 @@ const OutboundLines: React.FC<Props> = ({ lines, currency, changeQuantity, disab
                 disabled={disabled}
                 onChange={(next) => changeQuantity(variant.id, next - quantity)}
               />
-              <div className="w-28 text-right text-base font-semibold tabular-nums text-fg">
+              <div className="w-24 text-right text-base font-semibold tabular-nums text-fg">
                 {formatPrice(unit * quantity, currency)}
               </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-lg"
+                className="shrink-0"
+                disabled={disabled}
+                title={t("common.remove")}
+                aria-label={`${t("common.remove")}: ${lineTitle(variant)}`}
+                onClick={() => changeQuantity(variant.id, -quantity)}
+              >
+                <Trash2 className="size-6 text-danger-text" />
+              </Button>
             </div>
           );
         })

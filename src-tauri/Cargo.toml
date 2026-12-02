@@ -1,6 +1,6 @@
 [package]
 name = "medusa-pos"
-version = "0.5.0"
+version = "0.10.1"
 description = "Point of Sale application for MedusaJS"
 authors = ["Nari Solutions"]
 edition = "2021"
@@ -33,7 +33,7 @@ serde_json = "1"
 # is deliberately not registered, so this app keeps its own command names.
 tauri-plugin-pos-hardware = { git = "https://github.com/narisolutions/pos-toolkit", branch = "main" }
 # gzip: accept compressed responses — most API JSON shrinks ~10x once the backend compresses.
-tauri-plugin-http = { version = "2.8", features = ["gzip"] }
+tauri-plugin-http = { version = "2.9", features = ["gzip"] }
 tauri-plugin-fs = "2.7"
 tauri-plugin-dialog = "2.8"
 log = "0.4.31"
