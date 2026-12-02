@@ -276,6 +276,8 @@
     "quick_keys_label": "Snabbknappar",
     "payment_in_progress": "Köpet håller på att betalas, så inget lades till. Slutför eller stäng betalningen och skanna igen.",
     "scan_again": "Skanningen kom för snabbt och lades inte till. Skanna varan igen.",
+    "pay_later_delivered": "Order #{{displayId}} utlämnad — betalning utestående",
+    "pay_later_not_delivered": "Order #{{displayId}} skapad, inte utlämnad — betalning utestående",
     "cart_emptied": "varukorgen är tom"
   },
   "orders": {

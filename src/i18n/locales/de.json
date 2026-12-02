@@ -276,6 +276,8 @@
     "quick_keys_label": "Schnelltasten",
     "payment_in_progress": "Dieser Verkauf wird gerade bezahlt, daher wurde nichts hinzugefügt. Zahlung abschließen oder schließen, dann erneut scannen.",
     "scan_again": "Dieser Scan kam zu schnell und wurde nicht hinzugefügt. Artikel erneut scannen.",
+    "pay_later_delivered": "Bestellung #{{displayId}} übergeben — Zahlung offen",
+    "pay_later_not_delivered": "Bestellung #{{displayId}} erstellt, nicht übergeben — Zahlung offen",
     "cart_emptied": "Der Warenkorb ist leer"
   },
   "orders": {

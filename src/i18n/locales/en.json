@@ -276,6 +276,8 @@
     "quick_keys_label": "Quick keys",
     "payment_in_progress": "This sale is being paid, so nothing was added. Finish or close the payment, then scan again.",
     "scan_again": "That scan was too quick and was not added. Scan the item again.",
+    "pay_later_delivered": "Order #{{displayId}} delivered — payment outstanding",
+    "pay_later_not_delivered": "Order #{{displayId}} created, not delivered — payment outstanding",
     "cart_emptied": "the cart is empty"
   },
   "orders": {

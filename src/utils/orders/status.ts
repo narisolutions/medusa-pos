@@ -45,5 +45,9 @@ const humanizeStatus = (status: string): string => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
-export { orderStatusIntent, humanizeStatus };
+/** An order still to be handed over. Medusa leaves a cancelled one at "not fulfilled". */
+const isToFulfil = (order: { status: string; fulfillment_status: string }): boolean =>
+  order.fulfillment_status === "not_fulfilled" && order.status !== "canceled";
+
+export { orderStatusIntent, humanizeStatus, isToFulfil };
 export type { StatusKind };

@@ -18,6 +18,7 @@ import { PaymentMethod } from "@/types/utils";
 import { useCheckout } from "../hooks";
 import { useQueryStore } from "@/hooks/queries/useQueryStore";
 import { useOrderProcessing } from "@/hooks/order/useOrderProcessing";
+import { refreshOrdersAfterSale } from "@/utils/orders/refresh";
 import { cartLines } from "@/utils/pos/refusal";
 import { explainRefusalError } from "@/utils/pos/refusal/live";
 import { getBankDetails, getPaymentMethods, getMethodType } from "@/utils/settings/store/metadata";
@@ -295,12 +296,12 @@ const usePaymentModal = (
     async (
       order: AdminOrder,
       paymentMethod: PaymentMethod | undefined,
-      options?: { successMessage?: string; outstanding?: boolean }
+      options: { delivered: boolean; successMessage?: string; outstanding?: boolean }
     ): Promise<void> => {
-      succeeded.current = { order, outstanding: !!options?.outstanding, method: paymentMethod };
+      succeeded.current = { order, outstanding: !!options.outstanding, method: paymentMethod };
       clearItems();
       setDraftOrderId(null);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
+      refreshOrdersAfterSale(options);
       // The draft is consumed by convertToOrder — drop it from the parked list now,
       // rather than leaving a paid sale sitting there until the next poll.
       void queryClient.invalidateQueries({ queryKey: queryKeys.draftOrders.all });
@@ -309,7 +310,7 @@ const usePaymentModal = (
       setPaymentMethod(undefined);
 
       // The dialog's success screen says it; pay-later also says whether it was delivered.
-      if (options?.successMessage) toast.success(options.successMessage);
+      if (options.successMessage) toast.success(options.successMessage);
       playSound("sale");
 
       runPostOrderHardware(order, paymentMethod);
@@ -449,7 +450,7 @@ const usePaymentModal = (
         }
 
         // Step 5: Process fulfillment (errors are non-fatal — shows toast but doesn't throw)
-        await processFulfillment(finalOrder);
+        const delivered = await processFulfillment(finalOrder);
 
         // Step 6: Complete the order (non-fatal)
         try {
@@ -470,7 +471,7 @@ const usePaymentModal = (
         }
 
         // Step 7: Clean up and finalize
-        await cleanupAfterOrder(finalOrder, selectedPaymentMethod);
+        await cleanupAfterOrder(finalOrder, selectedPaymentMethod, { delivered });
         return finalOrder;
 
       } catch (error) {
@@ -571,10 +572,11 @@ const usePaymentModal = (
 
         // Step 5: Clean up and finalize with an "outstanding" toast.
         await cleanupAfterOrder(order, selectedPaymentMethod, {
+          delivered,
           outstanding: true,
           successMessage: delivered
-            ? `Order #${order.display_id} delivered — payment outstanding`
-            : `Order #${order.display_id} created, not delivered — payment outstanding`,
+            ? t("checkout.pay_later_delivered", { displayId: order.display_id })
+            : t("checkout.pay_later_not_delivered", { displayId: order.display_id }),
         });
         return order;
       } catch (error) {

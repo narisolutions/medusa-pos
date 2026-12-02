@@ -14,6 +14,7 @@ import storage from "@/utils/storage";
 import { classifyOrderShippingMethod, getShippingMethodLabel } from "@/utils/pos/fulfillment";
 import { useQueryStore } from "@/hooks/queries/useQueryStore";
 import { getOrderPaymentMethodLabel } from "@/utils/pos/payment";
+import { isToFulfil } from "@/utils/orders/status";
 import { plugins } from "@/plugins";
 import { Store, Truck } from "lucide-react";
 import { StatusChip } from "@/components/ui/status-chip";
@@ -135,6 +136,8 @@ const useOrders = () => {
         filterFn: (row, id, value) => {
           const rowValue = row.getValue(id) as string;
           if (!value) return true; // Show all if no filter
+          // The same orders the badge counts.
+          if (value === "not_fulfilled") return isToFulfil(row.original);
           return rowValue === value; // Exact match
         },
       }),
