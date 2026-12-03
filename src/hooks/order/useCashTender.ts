@@ -1,5 +1,6 @@
 import { useState } from "react";
 import constants from "@/utils/constants";
+import { cashChange, fromMinorUnits, toMinorUnits } from "@/utils/pos/pricing";
 
 /**
  * The cash a customer hands over: typed, keyed on the numpad or counted in
@@ -60,18 +61,18 @@ export const useCashTender = (total: number, isCashType: boolean) => {
   };
 
   const handleExactAmount = () => {
-    setCustomerPaid(total.toString());
+    setCustomerPaid(fromMinorUnits(toMinorUnits(total)).toString());
     setBillCounts({});
   };
 
   const change =
     isCashType && customerPaid
-      ? (parseFloat(customerPaid) || 0) - total
+      ? cashChange(parseFloat(customerPaid) || 0, total)
       : 0;
 
   const canProcessPayment =
     isCashType
-      ? (parseFloat(customerPaid) || 0) >= total
+      ? cashChange(parseFloat(customerPaid) || 0, total) >= 0
       : true;
 
   const resetCashState = () => {

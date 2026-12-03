@@ -11,7 +11,7 @@ import type { RegisterSession } from "@/types/register";
  * documented fallback for orders predating the feature).
  */
 export const useExpectedCash = (session: RegisterSession | null) => {
-  const { data: orders, isLoading, isError, refetch } = useQuerySessionOrders(session);
+  const { data: orders, isLoading, isFetching, isError, refetch } = useQuerySessionOrders(session);
   const { data: store } = useQueryStore();
 
   const { expectedCash, report } = useMemo(() => {
@@ -23,5 +23,5 @@ export const useExpectedCash = (session: RegisterSession | null) => {
     };
   }, [session, orders, store]);
 
-  return { expectedCash, report, isLoading, isError, refetch, orders: orders ?? [] };
+  return { expectedCash, report, isLoading, isFetching, isError, refetch, orders: orders ?? [] };
 };

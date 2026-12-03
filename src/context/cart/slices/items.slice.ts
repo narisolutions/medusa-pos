@@ -120,7 +120,7 @@ export const createCartItemsSlice: StateCreator<
         success: false,
         action: 'out_of_stock',
         quantityAdded: 0,
-        message: 'Product is out of stock',
+        message: t("checkout.out_of_stock"),
       };
     }
 
@@ -139,7 +139,7 @@ export const createCartItemsSlice: StateCreator<
           success: false,
           action: 'insufficient_stock',
           quantityAdded: 0,
-          message: `Only ${availableQty - existingItem.quantity} more available`,
+          message: t("checkout.only_more_available", { value: availableQty - existingItem.quantity }),
         };
       }
     } else {
@@ -149,7 +149,7 @@ export const createCartItemsSlice: StateCreator<
           success: false,
           action: 'insufficient_stock',
           quantityAdded: 0,
-          message: `Only ${availableQty} available`,
+          message: t("checkout.only_available", { value: availableQty }),
         };
       }
     }
@@ -231,7 +231,7 @@ export const createCartItemsSlice: StateCreator<
       quantity > currentItem.quantity
     ) {
       // Return early and let caller know the update failed
-      throw new Error(`Cannot set quantity to ${quantity}. Only ${availableQuantity} available in stock.`);
+      throw new Error(t("checkout.only_available", { value: availableQuantity }));
     }
 
     set((state) => {

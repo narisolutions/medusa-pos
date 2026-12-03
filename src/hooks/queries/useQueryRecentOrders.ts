@@ -9,7 +9,7 @@ import { AdminOrder } from "@medusajs/types";
 // count is taken client-side — and Medusa adds every order's line items to compute that
 // status, so this response is large whatever fields are asked for (~3.7 KB an order).
 // A server-side count (a POS plugin route) is the real fix; until then it runs late and rarely.
-const BADGE_FIELDS = "id,created_at,fulfillment_status";
+const BADGE_FIELDS = "id,status,created_at,fulfillment_status";
 
 const fetchRecentOrders = async (): Promise<AdminOrder[]> => {
   try {

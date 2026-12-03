@@ -271,8 +271,19 @@
     "sale_complete": "Försäljning klar",
     "sale_outstanding": "Utlämnad — betalning utestående",
     "new_sale": "Ny försäljning",
+    "view_order": "Visa order",
     "new_sale_hint": "Att skanna nästa vara startar också en ny försäljning.",
-    "quick_keys_label": "Snabbknappar"
+    "quick_keys_label": "Snabbknappar",
+    "payment_in_progress": "Köpet håller på att betalas, så inget lades till. Slutför eller stäng betalningen och skanna igen.",
+    "scan_again": "Skanningen kom för snabbt och lades inte till. Skanna varan igen.",
+    "only_more_available": "Bara {{value}} till i lager",
+    "only_available": "Bara {{value}} i lager",
+    "no_order_prepared": "Köpet är inte redo för betalning. Stäng fönstret och tryck på betalning igen.",
+    "insufficient_cash": "Mottaget belopp är mindre än totalen",
+    "order_failed": "Ordern kunde inte skapas. Försök igen.",
+    "pay_later_delivered": "Order #{{displayId}} utlämnad — betalning utestående",
+    "pay_later_not_delivered": "Order #{{displayId}} skapad, inte utlämnad — betalning utestående",
+    "cart_emptied": "varukorgen är tom"
   },
   "orders": {
     "search_placeholder": "Sök order...",
@@ -573,7 +584,10 @@
     "just_now": "nyss",
     "minutes_ago": "{{value}} min sedan",
     "hours_ago": "{{value}} tim sedan",
-    "days_ago": "{{value}} d sedan"
+    "days_ago": "{{value}} d sedan",
+    "discard_failed": "Köpet kunde inte tas bort. Det finns kvar under Parkerade; försök igen där.",
+    "still_saving": "Det pågående köpet sparas fortfarande. Vänta en stund och försök igen.",
+    "resume_interrupted": "Ett nytt köp påbörjades, så det parkerade öppnades inte. Det finns kvar under Parkerade."
   },
   "receipt": {
     "title": "FÖRSÄLJNINGSKVITTO",
@@ -624,7 +638,8 @@
     "preview_title": "Kvittoförhandsvisning",
     "preview_title_bill": "Förhandsgranskning av nota",
     "preview_description": "Det standardskrivaren skriver ut för ordern, i dess pappersbredd och med butikens logotyp.",
-    "preview_sale_note": "Det den här försäljningen skriver ut när den är betald. Ordernumret tilldelas när betalningen är klar."
+    "preview_sale_note": "Det den här försäljningen skriver ut när den är betald.",
+    "reprinted_on": "Utskriven igen"
   },
   "handoff": {
     "title": "ÖVERFÖRINGSKVITTO",

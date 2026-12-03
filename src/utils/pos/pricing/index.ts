@@ -23,7 +23,10 @@ const toNumber = (val: unknown): number => {
   return Number.isFinite(coerced) ? coerced : 0;
 };
 
-/** Per-unit discount amount for a manual item discount, clamped to the base unit price. */
+/**
+ * Per-unit discount amount for a manual item discount, clamped to the base unit price.
+ * Whole cents off a whole-cent price, as the till shows it: 13.491 can't be paid in cash.
+ */
 const discountPerUnit = (
   discount: NonNullable<OrderDiscount>,
   baseUnitPrice: number
@@ -32,7 +35,8 @@ const discountPerUnit = (
     discount.type === "percent"
       ? (baseUnitPrice * discount.value) / 100
       : discount.value;
-  return Math.min(raw, baseUnitPrice);
+  const unitPrice = fromMinorUnits(toMinorUnits(baseUnitPrice - Math.min(raw, baseUnitPrice)));
+  return fromMinorUnits(toMinorUnits(baseUnitPrice - unitPrice));
 };
 
 /** Unit price after applying a manual item discount (never negative). */
@@ -41,9 +45,22 @@ const applyDiscountToUnitPrice = (
   baseUnitPrice: number
 ): number => {
   if (!discount || discount.value <= 0) return baseUnitPrice;
-  return Math.max(0, baseUnitPrice - discountPerUnit(discount, baseUnitPrice));
+  return fromMinorUnits(toMinorUnits(baseUnitPrice - discountPerUnit(discount, baseUnitPrice)));
 };
 
+/** Per-unit discount of a sold line: the real difference, as older sales were not rounded. */
+const soldDiscountPerUnit = (
+  discount: NonNullable<OrderDiscount>,
+  originalUnitPrice: number | undefined,
+  unitPrice: number
+): number =>
+  originalUnitPrice === undefined
+    ? discountPerUnit(discount, unitPrice)
+    : Math.max(0, originalUnitPrice - unitPrice);
+
+/** Cash handed over less what is due, in whole cents as the till shows both; negative while short. */
+const cashChange = (paid: number, due: number): number =>
+  fromMinorUnits(toMinorUnits(paid) - toMinorUnits(due));
 
 /** ISO 4217 decimals of a currency (GEL 2, JPY 0, KWD 3); 2 when unknown. */
 function currencyExponent(currency?: string | null): number {
@@ -74,6 +91,8 @@ export {
   toNumber,
   discountPerUnit,
   applyDiscountToUnitPrice,
+  soldDiscountPerUnit,
+  cashChange,
   currencyExponent,
   toMinorUnits,
   fromMinorUnits,

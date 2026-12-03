@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,13 +12,14 @@ import { useCheckout } from "../hooks";
 import { usePaymentModal } from "./hooks";
 import ConfirmationDialog from "./confirmation-dialog";
 import PayLaterConfirmationDialog from "./pay-later-confirmation-dialog";
-import { AlertTriangle, CheckCircle2, Clock, CreditCard, Eye, Landmark, Printer } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, CreditCard, Eye, Landmark, Printer, ReceiptText } from "lucide-react";
 import { toast } from "sonner";
 import { usePrinterService } from "@/hooks/printer/usePrinterService";
 import ReceiptPreviewDialog, { type ReceiptPreviewData } from "@/components/base/receipt-preview-dialog";
 import { receiptAsPaid } from "@/utils/pos/receipt/sale-preview";
 import type { AdminOrder } from "@medusajs/types";
 import { useTranslation } from "@/i18n";
+import { ROUTES } from "@/router/routes";
 
 interface PaymentModalProps {
   isOpen: boolean;
@@ -43,6 +45,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
     showConfirmation,
     showPayLaterConfirmation,
     handleCashValueChange,
+    handleCashKeyDown,
     handleClose,
     handleQuickAmount,
     handleExactAmount,
@@ -64,9 +67,10 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
 
   const { currency } = useCheckout();
   const { t } = useTranslation();
+  const navigate = useNavigate();
 
   const isLoading = !draftOrder;
-  const { printOrderReceipt, buildReceiptDataFromOrder, buildReceiptPreview } = usePrinterService();
+  const { printOrderReceipt, getDefaultPrinter, buildReceiptDataFromOrder, buildReceiptPreview } = usePrinterService();
   const [receiptPreview, setReceiptPreview] = useState<ReceiptPreviewData | null>(null);
 
   // The receipt this sale will print: the draft's lines and totals, paid as the screen says.
@@ -77,7 +81,8 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
       isCash: isCashPayment,
       cashPaid: parseFloat(customerPaid) || 0,
       cashDue,
-      orderNumber: "—",
+      // Converting the draft keeps the same order, so its number is already the sale's.
+      orderNumber: draftOrder.display_id ? String(draftOrder.display_id) : "",
     });
     setReceiptPreview(buildReceiptPreview(data));
   };
@@ -92,13 +97,22 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
     if (!completed) return;
     setIsReprinting(true);
     try {
-      await printOrderReceipt(completed.order);
+      // With automatic printing off, this button prints the first copy.
+      await printOrderReceipt(completed.order, { reprint: getDefaultPrinter()?.autoPrintReceipt !== false });
       toast.success(t("orders.receipt_sent_to_printer"));
     } catch {
       toast.error(t("orders.receipt_did_not_print"));
     } finally {
       setIsReprinting(false);
     }
+  };
+
+  // Closed first, so coming back to checkout starts a new sale.
+  const viewOrder = () => {
+    if (!completed) return;
+    const orderId = completed.order.id;
+    handleClose();
+    navigate(ROUTES.order(orderId));
   };
 
   const handleDialogChange = (open: boolean) => {
@@ -113,10 +127,13 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
   return (
     <Dialog open={isOpen} onOpenChange={handleDialogChange}>
       <DialogContent
-        className="max-w-6xl h-[92vh] p-0 flex flex-col overflow-hidden gap-0"
+        className={`p-0 flex flex-col overflow-hidden gap-0 ${completed ? "max-w-2xl max-h-[92vh]" : "max-w-6xl h-[92vh]"}`}
         preventOutsideClose={true}
       >
-        {/* Simple Header */}
+        {/* The finished sale is one centred column, so its title and method move into it. */}
+        {completed ? (
+          <DialogTitle className="sr-only">{t("checkout.payment_dialog_title")}</DialogTitle>
+        ) : (
         <div className="bg-surface border-b border-theme-border px-6 py-4 flex items-center justify-between shrink-0">
           <div>
             <DialogTitle className="text-xl font-bold text-fg">
@@ -129,16 +146,15 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
               </span>
             </div>
           </div>
-          {!completed && (
-            <Button variant="outline" size="lg" className="mr-12 px-5" disabled={isLoading || isProcessing} onClick={openReceiptPreview}>
-              <Eye className="size-5" />
-              {t("receipt.preview_button")}
-            </Button>
-          )}
+          <Button variant="outline" size="lg" className="mr-12 px-5" disabled={isLoading || isProcessing} onClick={openReceiptPreview}>
+            <Eye className="size-5" />
+            {t("receipt.preview_button")}
+          </Button>
         </div>
+        )}
 
         {completed ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-6 overflow-y-auto p-8 text-center">
+          <div className="flex flex-col items-center gap-6 overflow-y-auto p-10 text-center">
             {completed.outstanding ? (
               <Clock className="size-24 text-warning-text" aria-hidden />
             ) : (
@@ -148,25 +164,38 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
               <h2 className="text-3xl font-bold text-fg">
                 {completed.outstanding ? t("checkout.sale_outstanding") : t("checkout.sale_complete")}
               </h2>
-              <p className="text-xl text-fg-muted">
-                {t("orders.order_title", { id: completed.order.display_id })}
+              <p className="flex items-center justify-center gap-3 text-xl text-fg-muted">
+                <span>{t("orders.order_title", { id: completed.order.display_id })}</span>
+                {completed.method && (
+                  <>
+                    <span aria-hidden>·</span>
+                    <span className="flex items-center gap-2">
+                      <PaymentIcon className="size-5" />
+                      {paymentMethodInfo.label}
+                    </span>
+                  </>
+                )}
               </p>
             </div>
             {completed.change > 0 && (
-              <div role="status" className="rounded-xl border-2 border-success bg-success-subtle px-12 py-6">
+              <div role="status" className="w-full rounded-xl border-2 border-success bg-success-subtle px-6 py-6">
                 <div className="text-lg font-semibold text-success-text">{t("checkout.change_due")}</div>
                 <div className="text-7xl font-bold tabular-nums text-fg">
                   {formatPrice(completed.change, currency)}
                 </div>
               </div>
             )}
-            <div className="flex w-full max-w-2xl gap-4 pt-4">
-              <Button variant="outline" size="xl" className="flex-1" loading={isReprinting} onClick={() => void reprint()}>
+            <div className="grid w-full grid-cols-2 gap-4 pt-2">
+              <Button variant="success" size="xl" className="col-span-2" autoFocus onClick={handleClose}>
+                {t("checkout.new_sale")}
+              </Button>
+              <Button variant="outline" size="xl" loading={isReprinting} onClick={() => void reprint()}>
                 {!isReprinting && <Printer />}
                 {t("orders.print_receipt_button")}
               </Button>
-              <Button variant="success" size="xl" className="flex-2" autoFocus onClick={handleClose}>
-                {t("checkout.new_sale")}
+              <Button variant="outline" size="xl" onClick={viewOrder}>
+                <ReceiptText />
+                {t("checkout.view_order")}
               </Button>
             </div>
             <p className="text-base text-fg-muted">{t("checkout.new_sale_hint")}</p>
@@ -258,6 +287,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                           onChange={(e) =>
                             handleCashValueChange(e.target.value)
                           }
+                          onKeyDown={handleCashKeyDown}
                           placeholder="0.00"
                           className="text-5xl h-24 text-right font-bold border-2 pr-16 rounded-lg"
                           step="0.01"

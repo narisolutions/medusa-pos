@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { queryClient, queryKeys } from "@/config/query";
 import { getSdk } from "@/config/medusa";
 import { useCashTender } from "@/hooks/order/useCashTender";
+import { useFieldScanGuard } from "@/hooks/barcode/useFieldScanGuard";
 import { playSound } from "@/utils/sounds";
 import { usePrinterService } from "@/hooks/printer/usePrinterService";
 import { AdminOrder, AdminDraftOrder } from "@medusajs/types";
@@ -17,6 +18,7 @@ import { PaymentMethod } from "@/types/utils";
 import { useCheckout } from "../hooks";
 import { useQueryStore } from "@/hooks/queries/useQueryStore";
 import { useOrderProcessing } from "@/hooks/order/useOrderProcessing";
+import { refreshOrdersAfterSale } from "@/utils/orders/refresh";
 import { cartLines } from "@/utils/pos/refusal";
 import { explainRefusalError } from "@/utils/pos/refusal/live";
 import { getBankDetails, getPaymentMethods, getMethodType } from "@/utils/settings/store/metadata";
@@ -88,8 +90,8 @@ const useDraftOrderState = (draftOrderId?: string | null, isOpen?: boolean) => {
         draftOrderId,
         {
           fields:
-            // currency, customer and metadata: the receipt preview prints them.
-            "*items,*summary,*region,*sales_channel,*customer,subtotal,discount_total,tax_total,total,currency_code,email,metadata",
+            // display_id, currency, customer and metadata: the receipt preview prints them.
+            "display_id,*items,*summary,*region,*sales_channel,*customer,subtotal,discount_total,tax_total,total,currency_code,email,metadata",
         }
       );
 
@@ -211,6 +213,15 @@ const usePaymentModal = (
     billCounts,
     quickAmounts,
   } = useCashTender(cashTotal, isCashType);
+  // A scan typed into the amount is refused like any other scan while paying.
+  const handleCashKeyDown = useFieldScanGuard({
+    value: customerPaid,
+    onChange: handleCashValueChange,
+    onScan: () => {
+      handleErrorToast(t("checkout.payment_in_progress"));
+      playSound("scanError");
+    },
+  });
   const { processPaymentCollection, processFulfillment } = useOrderProcessing();
 
   // The customer display follows the dialog: what is due, and for cash, what was handed over.
@@ -285,12 +296,12 @@ const usePaymentModal = (
     async (
       order: AdminOrder,
       paymentMethod: PaymentMethod | undefined,
-      options?: { successMessage?: string; outstanding?: boolean }
+      options: { delivered: boolean; successMessage?: string; outstanding?: boolean }
     ): Promise<void> => {
-      succeeded.current = { order, outstanding: !!options?.outstanding, method: paymentMethod };
+      succeeded.current = { order, outstanding: !!options.outstanding, method: paymentMethod };
       clearItems();
       setDraftOrderId(null);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
+      refreshOrdersAfterSale(options);
       // The draft is consumed by convertToOrder — drop it from the parked list now,
       // rather than leaving a paid sale sitting there until the next poll.
       void queryClient.invalidateQueries({ queryKey: queryKeys.draftOrders.all });
@@ -299,7 +310,7 @@ const usePaymentModal = (
       setPaymentMethod(undefined);
 
       // The dialog's success screen says it; pay-later also says whether it was delivered.
-      if (options?.successMessage) toast.success(options.successMessage);
+      if (options.successMessage) toast.success(options.successMessage);
       playSound("sale");
 
       runPostOrderHardware(order, paymentMethod);
@@ -320,18 +331,18 @@ const usePaymentModal = (
         return null;
       }
       if (!draftOrderId) {
-        handleErrorToast("No order prepared. Please create order first.");
+        handleErrorToast(t("checkout.no_order_prepared"));
         playSound("error");
         return null;
       }
       if (!selectedPaymentMethod) {
-        handleErrorToast("No payment method selected.");
+        handleErrorToast(t("checkout.select_payment_method"));
         playSound("error");
         return null;
       }
       if (!canProcessPayment) {
         playSound("error");
-        handleErrorToast("Insufficient payment amount");
+        handleErrorToast(t("checkout.insufficient_cash"));
         return null;
       }
 
@@ -439,7 +450,7 @@ const usePaymentModal = (
         }
 
         // Step 5: Process fulfillment (errors are non-fatal — shows toast but doesn't throw)
-        await processFulfillment(finalOrder);
+        const delivered = await processFulfillment(finalOrder);
 
         // Step 6: Complete the order (non-fatal)
         try {
@@ -460,7 +471,7 @@ const usePaymentModal = (
         }
 
         // Step 7: Clean up and finalize
-        await cleanupAfterOrder(finalOrder, selectedPaymentMethod);
+        await cleanupAfterOrder(finalOrder, selectedPaymentMethod, { delivered });
         return finalOrder;
 
       } catch (error) {
@@ -469,7 +480,7 @@ const usePaymentModal = (
         setFrozenDraft(null);
         handleErrorToast(
           (await explainRefusalError(error, cartLines(items))) ??
-            (error instanceof Error ? error.message : "Failed to create order. Please try again.")
+            (error instanceof Error ? error.message : t("checkout.order_failed"))
         );
 
         // If the draft was already converted when the error occurred, close the modal
@@ -512,7 +523,7 @@ const usePaymentModal = (
         return null;
       }
       if (!draftOrderId) {
-        handleErrorToast("No order prepared. Please create order first.");
+        handleErrorToast(t("checkout.no_order_prepared"));
         playSound("error");
         return null;
       }
@@ -561,10 +572,11 @@ const usePaymentModal = (
 
         // Step 5: Clean up and finalize with an "outstanding" toast.
         await cleanupAfterOrder(order, selectedPaymentMethod, {
+          delivered,
           outstanding: true,
           successMessage: delivered
-            ? `Order #${order.display_id} delivered — payment outstanding`
-            : `Order #${order.display_id} created, not delivered — payment outstanding`,
+            ? t("checkout.pay_later_delivered", { displayId: order.display_id })
+            : t("checkout.pay_later_not_delivered", { displayId: order.display_id }),
         });
         return order;
       } catch (error) {
@@ -573,7 +585,7 @@ const usePaymentModal = (
         setFrozenDraft(null);
         handleErrorToast(
           (await explainRefusalError(error, cartLines(items))) ??
-            (error instanceof Error ? error.message : "Failed to create order. Please try again.")
+            (error instanceof Error ? error.message : t("checkout.order_failed"))
         );
 
         // Never cancel a pay-later order. If the draft was already converted,
@@ -706,6 +718,7 @@ const usePaymentModal = (
 
     // Functions
     handleCashValueChange,
+    handleCashKeyDown,
     handleProcessPayment,
     handleClose,
     handleQuickAmount,

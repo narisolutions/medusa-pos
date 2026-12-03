@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { humanizeStatus, orderStatusIntent } from "@/utils/orders/status";
+import { humanizeStatus, isToFulfil, orderStatusIntent } from "@/utils/orders/status";
 
 describe("orderStatusIntent", () => {
   it("reads paid and delivered as success, open work as warning", () => {
@@ -19,5 +19,13 @@ describe("orderStatusIntent", () => {
 describe("humanizeStatus", () => {
   it("turns a status id into words", () => {
     expect(humanizeStatus("partially_captured")).toBe("Partially captured");
+  });
+});
+
+describe("isToFulfil", () => {
+  it("leaves out an order cancelled before it was fulfilled, which Medusa keeps as not fulfilled", () => {
+    expect(isToFulfil({ status: "pending", fulfillment_status: "not_fulfilled" })).toBe(true);
+    expect(isToFulfil({ status: "canceled", fulfillment_status: "not_fulfilled" })).toBe(false);
+    expect(isToFulfil({ status: "completed", fulfillment_status: "delivered" })).toBe(false);
   });
 });

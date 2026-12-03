@@ -1,8 +1,8 @@
 import { logger, safeStringify } from "@/utils/logger";
 import { useState, useEffect, useCallback } from "react";
 import { AdminOrder } from "@medusajs/types";
-import { buildReceipt, buildReceiptPDF, ReceiptData, DEFAULT_RECEIPT_LABELS, isOrderUnpaid } from "@/utils/pos/receipt";
-import { discountPerUnit } from "@/utils/pos/pricing";
+import { buildReceipt, buildReceiptPDF, ReceiptData, DEFAULT_RECEIPT_LABELS, getReprintedAt, getSoldAt, isOrderUnpaid } from "@/utils/pos/receipt";
+import { soldDiscountPerUnit } from "@/utils/pos/pricing";
 import { useTranslation } from "@/i18n";
 import { toast } from "sonner";
 import storage from "@/utils/storage";
@@ -160,8 +160,8 @@ const usePrinterService = () => {
       let itemDiscountAmount = 0;
       if (itemMeta?.item_discount) {
         const qty = item.quantity || 1;
-        const base = itemMeta.original_unit_price ?? item.unit_price ?? 0;
-        itemDiscountAmount = discountPerUnit(itemMeta.item_discount, base) * qty;
+        itemDiscountAmount =
+          soldDiscountPerUnit(itemMeta.item_discount, itemMeta.original_unit_price, item.unit_price ?? 0) * qty;
       }
       return {
         ...item,
@@ -247,7 +247,6 @@ const usePrinterService = () => {
       items: mappedReceiptItems,
       subtotal,
       tax,
-      taxRate: 18,
       discount,
       total,
       currency: getOrderCurrency(order),
@@ -263,7 +262,7 @@ const usePrinterService = () => {
         beneficiary: bank.beneficiary,
         accounts: bank.accounts.map((a) => ({ bankName: a.bank_name, iban: a.iban, swift: a.swift })),
       },
-      footer: "Thank you for your business!",
+      soldAt: getSoldAt(order),
     };
   }, [store]);
 
@@ -297,11 +296,13 @@ const usePrinterService = () => {
     swift: t("receipt.swift"),
     reference: t("receipt.reference"),
     thankYou: t("receipt.thank_you"),
+    reprintedOn: t("receipt.reprinted_on"),
   }), [t]);
 
   const printOrderReceipt = useCallback(
     async (
       order: AdminOrder,
+      options?: { reprint?: boolean },
     ) => {
       const printer: Printer | null = getDefaultPrinter() || null;
 
@@ -310,7 +311,10 @@ const usePrinterService = () => {
       }
 
       try {
-        const receiptData = buildReceiptDataFromOrder(order);
+        const receiptData: ReceiptData = {
+          ...buildReceiptDataFromOrder(order),
+          ...(options?.reprint ? { reprintedAt: getReprintedAt(order) } : { soldAt: undefined }),
+        };
         const paperWidth = printer.paperWidth ?? "80mm";
         const encoding = (printer as Printer & { encoding?: string }).encoding as import("@/utils/pos/receipt/printer-encoding").PrinterEncoding ?? "translit";
         const receiptText = buildReceipt(receiptData, paperWidth, getReceiptLabels(), encoding);

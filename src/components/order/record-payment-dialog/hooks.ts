@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useRef } from "react";
 import { AdminOrder } from "@medusajs/types";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
@@ -30,6 +30,8 @@ export const useRecordPayment = (order: AdminOrder, onClose?: () => void) => {
   const { printOrderReceipt, getDefaultPrinter } = usePrinterService();
 
   const [isProcessing, setIsProcessing] = useState(false);
+  // A ref, not state, so a double tap can't take the payment twice.
+  const submissionRef = useRef(false);
 
   const methods = useMemo(() => getPaymentMethods(store), [store]);
 
@@ -54,6 +56,7 @@ export const useRecordPayment = (order: AdminOrder, onClose?: () => void) => {
   const tender = useCashTender(cashDue, isCashSelected);
 
   const handleConfirm = useCallback(async () => {
+    if (submissionRef.current) return;
     if (!selectedMethod) {
       handleErrorToast(t("checkout.select_payment_method"));
       return;
@@ -69,6 +72,7 @@ export const useRecordPayment = (order: AdminOrder, onClose?: () => void) => {
     const tendered = parseFloat(tender.customerPaid) || 0;
     const changeDue = tender.change;
 
+    submissionRef.current = true;
     setIsProcessing(true);
     try {
       const sdk = getSdk();
@@ -144,6 +148,7 @@ export const useRecordPayment = (order: AdminOrder, onClose?: () => void) => {
         error instanceof Error ? error.message : t("orders.record_payment_failed")
       );
     } finally {
+      submissionRef.current = false;
       setIsProcessing(false);
     }
   }, [selectedMethod, order, isTopUp, isCashBlocked, recordCash, processPaymentCollection, printOrderReceipt, getDefaultPrinter, queryClient, onClose, t, isCashSelected, cashDue, cashRoundingActive, currency, tender.canProcessPayment, tender.change, tender.customerPaid]);

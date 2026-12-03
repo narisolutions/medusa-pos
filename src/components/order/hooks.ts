@@ -24,7 +24,7 @@ import { useQueryTerminalStockLocationId } from "@/hooks/queries/useQueryStockLo
 import { useQueryRegion } from "@/hooks/queries/useQueryRegion";
 import { usePostSaleSlip } from "@/hooks/order/usePostSaleSlip";
 import type { PostSaleSlipDraft } from "@/utils/pos/receipt/post-sale-slip";
-import { isOrderUnpaid } from "@/utils/pos/receipt";
+import { getReprintedAt, isOrderUnpaid } from "@/utils/pos/receipt";
 import { ROUTES } from "@/router/routes";
 
 // Type for fulfillment with extended properties
@@ -107,7 +107,7 @@ export const useOrder = (order: AdminOrder) => {
     if (isPrinting) return;
     setIsPrinting(true);
     try {
-      await printOrderReceipt(order);
+      await printOrderReceipt(order, { reprint: true });
       toast.success(t(isBill ? "orders.bill_sent_to_printer" : "orders.receipt_sent_to_printer"));
     } catch {
       const printer = getDefaultPrinter();
@@ -342,7 +342,7 @@ export const useOrder = (order: AdminOrder) => {
   };
 
   // Built when asked for, so it shows the order as it is now with today's printer settings.
-  const getReceiptPreview = () => buildReceiptPreview(buildReceiptDataFromOrder(order));
+  const getReceiptPreview = () => buildReceiptPreview({ ...buildReceiptDataFromOrder(order), reprintedAt: getReprintedAt(order) });
 
   return {
     getReceiptPreview,

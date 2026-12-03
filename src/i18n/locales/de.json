@@ -271,8 +271,19 @@
     "sale_complete": "Verkauf abgeschlossen",
     "sale_outstanding": "Übergeben — Zahlung offen",
     "new_sale": "Neuer Verkauf",
+    "view_order": "Bestellung ansehen",
     "new_sale_hint": "Das Scannen des nächsten Artikels startet ebenfalls einen neuen Verkauf.",
-    "quick_keys_label": "Schnelltasten"
+    "quick_keys_label": "Schnelltasten",
+    "payment_in_progress": "Dieser Verkauf wird gerade bezahlt, daher wurde nichts hinzugefügt. Zahlung abschließen oder schließen, dann erneut scannen.",
+    "scan_again": "Dieser Scan kam zu schnell und wurde nicht hinzugefügt. Artikel erneut scannen.",
+    "only_more_available": "Nur noch {{value}} weitere verfügbar",
+    "only_available": "Nur {{value}} verfügbar",
+    "no_order_prepared": "Der Verkauf ist noch nicht zur Zahlung bereit. Fenster schließen und erneut auf Zahlung tippen.",
+    "insufficient_cash": "Der erhaltene Betrag ist kleiner als die Summe",
+    "order_failed": "Die Bestellung konnte nicht erstellt werden. Bitte erneut versuchen.",
+    "pay_later_delivered": "Bestellung #{{displayId}} übergeben — Zahlung offen",
+    "pay_later_not_delivered": "Bestellung #{{displayId}} erstellt, nicht übergeben — Zahlung offen",
+    "cart_emptied": "Der Warenkorb ist leer"
   },
   "orders": {
     "search_placeholder": "Bestellungen suchen...",
@@ -573,7 +584,10 @@
     "just_now": "gerade eben",
     "minutes_ago": "vor {{value}} Min.",
     "hours_ago": "vor {{value}} Std.",
-    "days_ago": "vor {{value}} T."
+    "days_ago": "vor {{value}} T.",
+    "discard_failed": "Der Verkauf konnte nicht gelöscht werden. Er ist weiterhin unter Geparkt; dort erneut versuchen.",
+    "still_saving": "Der aktuelle Verkauf wird noch gespeichert. Kurz warten und erneut versuchen.",
+    "resume_interrupted": "Ein neuer Verkauf wurde begonnen, daher wurde der geparkte nicht geöffnet. Er ist weiterhin unter Geparkt."
   },
   "receipt": {
     "title": "VERKAUFSBELEG",
@@ -624,7 +638,8 @@
     "preview_title": "Belegvorschau",
     "preview_title_bill": "Rechnungsvorschau",
     "preview_description": "Was der Standarddrucker für diese Bestellung druckt, in seiner Papierbreite und mit dem Shop-Logo.",
-    "preview_sale_note": "Was dieser Verkauf nach der Zahlung druckt. Die Bestellnummer wird bei Zahlungsabschluss vergeben."
+    "preview_sale_note": "Was dieser Verkauf nach der Zahlung druckt.",
+    "reprinted_on": "Nachdruck vom"
   },
   "handoff": {
     "title": "TRANSFERBELEG",

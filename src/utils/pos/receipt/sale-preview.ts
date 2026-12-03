@@ -8,7 +8,7 @@ type SaleAtPayment = {
   cashPaid: number;
   /** What cash must cover: the total, or its rounded amount where cash rounding applies. */
   cashDue: number;
-  /** Shown where the order number goes; the real one is assigned when payment completes. */
+  /** The draft's number: the order keeps it when the draft is converted at payment. */
   orderNumber: string;
 };
 
@@ -21,6 +21,7 @@ const receiptAsPaid = (data: ReceiptData, sale: SaleAtPayment): ReceiptData => {
   return {
     ...data,
     orderDisplayId: sale.orderNumber,
+    soldAt: undefined,
     paymentMethod: sale.paymentMethod,
     isUnpaid: false,
     amountDue: undefined,

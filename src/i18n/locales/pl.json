@@ -271,8 +271,19 @@
     "sale_complete": "Sprzedaż zakończona",
     "sale_outstanding": "Wydano — płatność oczekuje",
     "new_sale": "Nowa sprzedaż",
+    "view_order": "Zobacz zamówienie",
     "new_sale_hint": "Zeskanowanie kolejnego produktu również rozpoczyna nową sprzedaż.",
-    "quick_keys_label": "Szybkie przyciski"
+    "quick_keys_label": "Szybkie przyciski",
+    "payment_in_progress": "Trwa płatność za tę sprzedaż, więc nic nie dodano. Zakończ lub zamknij płatność i zeskanuj ponownie.",
+    "scan_again": "Skan był zbyt szybki i nie został dodany. Zeskanuj produkt ponownie.",
+    "only_more_available": "Można dodać jeszcze tylko {{value}}",
+    "only_available": "Dostępne tylko {{value}}",
+    "no_order_prepared": "Sprzedaż nie jest gotowa do płatności. Zamknij okno i ponownie dotknij płatności.",
+    "insufficient_cash": "Otrzymana kwota jest mniejsza niż suma",
+    "order_failed": "Nie udało się utworzyć zamówienia. Spróbuj ponownie.",
+    "pay_later_delivered": "Zamówienie #{{displayId}} wydane — płatność oczekuje",
+    "pay_later_not_delivered": "Zamówienie #{{displayId}} utworzone, niewydane — płatność oczekuje",
+    "cart_emptied": "koszyk jest pusty"
   },
   "orders": {
     "search_placeholder": "Szukaj zamówień...",
@@ -573,7 +584,10 @@
     "just_now": "przed chwilą",
     "minutes_ago": "{{value}} min temu",
     "hours_ago": "{{value}} godz. temu",
-    "days_ago": "{{value}} dni temu"
+    "days_ago": "{{value}} dni temu",
+    "discard_failed": "Nie udało się usunąć sprzedaży. Nadal jest w Odłożonych; spróbuj tam ponownie.",
+    "still_saving": "Bieżąca sprzedaż jest jeszcze zapisywana. Poczekaj chwilę i spróbuj ponownie.",
+    "resume_interrupted": "Rozpoczęto nową sprzedaż, więc odłożona nie została otwarta. Nadal jest w Odłożonych."
   },
   "receipt": {
     "title": "PARAGON SPRZEDAŻY",
@@ -624,7 +638,8 @@
     "preview_title": "Podgląd paragonu",
     "preview_title_bill": "Podgląd rachunku",
     "preview_description": "Co drukarka domyślna wydrukuje dla tego zamówienia — w jej szerokości papieru i z logo sklepu.",
-    "preview_sale_note": "Co wydrukuje ta sprzedaż po opłaceniu. Numer zamówienia zostanie nadany po zakończeniu płatności."
+    "preview_sale_note": "Co wydrukuje ta sprzedaż po opłaceniu.",
+    "reprinted_on": "Wydrukowano ponownie"
   },
   "handoff": {
     "title": "KWIT PRZEKAZANIA",

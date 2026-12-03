@@ -271,8 +271,19 @@
     "sale_complete": "Venta completada",
     "sale_outstanding": "Entregado — pago pendiente",
     "new_sale": "Nueva venta",
+    "view_order": "Ver pedido",
     "new_sale_hint": "Escanear el siguiente artículo también inicia una nueva venta.",
-    "quick_keys_label": "Teclas rápidas"
+    "quick_keys_label": "Teclas rápidas",
+    "payment_in_progress": "Esta venta se está cobrando, así que no se añadió nada. Termine o cierre el pago y vuelva a escanear.",
+    "scan_again": "El escaneo fue demasiado rápido y no se añadió. Vuelva a escanear el artículo.",
+    "only_more_available": "Solo quedan {{value}} más disponibles",
+    "only_available": "Solo hay {{value}} disponibles",
+    "no_order_prepared": "La venta no está lista para el pago. Cierre esta ventana y vuelva a tocar Pago.",
+    "insufficient_cash": "El efectivo recibido es menor que el total",
+    "order_failed": "No se pudo crear el pedido. Inténtelo de nuevo.",
+    "pay_later_delivered": "Pedido #{{displayId}} entregado — pago pendiente",
+    "pay_later_not_delivered": "Pedido #{{displayId}} creado, sin entregar — pago pendiente",
+    "cart_emptied": "el carrito está vacío"
   },
   "orders": {
     "search_placeholder": "Buscar pedidos...",
@@ -573,7 +584,10 @@
     "just_now": "ahora mismo",
     "minutes_ago": "hace {{value}} min",
     "hours_ago": "hace {{value}} h",
-    "days_ago": "hace {{value}} d"
+    "days_ago": "hace {{value}} d",
+    "discard_failed": "No se pudo eliminar la venta. Sigue en En espera; inténtelo allí de nuevo.",
+    "still_saving": "La venta actual aún se está guardando. Espere un momento e inténtelo de nuevo.",
+    "resume_interrupted": "Se inició una venta nueva, así que la aparcada no se abrió. Sigue en En espera."
   },
   "receipt": {
     "title": "RECIBO DE VENTA",
@@ -624,7 +638,8 @@
     "preview_title": "Vista previa del recibo",
     "preview_title_bill": "Vista previa de la cuenta",
     "preview_description": "Lo que imprime la impresora predeterminada para este pedido, a su ancho de papel y con el logo de la tienda.",
-    "preview_sale_note": "Lo que imprimirá esta venta una vez pagada. El número de pedido se asigna al completar el pago."
+    "preview_sale_note": "Lo que imprimirá esta venta una vez pagada.",
+    "reprinted_on": "Reimpreso el"
   },
   "handoff": {
     "title": "TICKET DE TRANSFERENCIA",

@@ -8,7 +8,7 @@ Most of these come from the boundary with the backend: a capability the Medusa A
 does not offer, or a query the app runs on the device because no server-side equivalent
 exists yet. Contributions toward any of the resolutions below are welcome.
 
-**Applies to:** Medusa POS against Medusa `2.22.x` (see [Medusa Version Tested](../README.md#medusa-version-tested)).
+**Applies to:** Medusa POS against Medusa `2.23.x` (see [Medusa Version Tested](../README.md#medusa-version-tested)).
 **Last reviewed:** 2026-10-05
 
 ## Reading this page
@@ -82,7 +82,8 @@ the X/Z reports read the same query and share the limit until then.
 
 **Impact.** The sidebar's unfulfilled-orders badge can undercount when unfulfilled
 orders are older than the newest 1,000. The response is also large, because computing
-fulfillment status makes Medusa include every order's line items.
+fulfillment status makes Medusa include every order's line items. The same count is shown on the
+Orders page's "To fulfil" button.
 
 **Cause.** The order list route cannot filter by `fulfillment_status`, so the count is
 taken on the device over the newest 1,000 orders (`useQueryRecentOrders`).
