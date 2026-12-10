@@ -413,18 +413,18 @@
   resolved "https://registry.yarnpkg.com/@keyv/serialize/-/serialize-1.1.1.tgz#0c01dd3a3483882af7cf3878d4e71d505c81fc4a"
   integrity sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==
 
-"@medusajs/js-sdk@2.23.1":
-  version "2.23.1"
-  resolved "https://registry.yarnpkg.com/@medusajs/js-sdk/-/js-sdk-2.23.1.tgz#5f107b1fe03f7d3f63a7aae3ebb952d77fafbd08"
-  integrity sha512-epSZWlP7WblLU3UMi4DbWFIz0hDh2Rd2EyUqKwpMp7OlhncRk1RTdfxSDrvizHO3IcKD+8dUULjwadzm78+3kw==
+"@medusajs/js-sdk@2.23.2":
+  version "2.23.2"
+  resolved "https://registry.yarnpkg.com/@medusajs/js-sdk/-/js-sdk-2.23.2.tgz#42398ff355ab1eb9af9533bd2ceab7d3a41a3337"
+  integrity sha512-OJVnSA5KhpFt+FbWU3AvGOqg+9pELckJkb9GAC417BbZXAWvPwEm+dH254FxZPDm6dLlW9IVHBqlwP/HQCt8cA==
   dependencies:
     fetch-event-stream "^0.1.5"
     qs "^6.16.1"
 
-"@medusajs/types@2.23.1":
-  version "2.23.1"
-  resolved "https://registry.yarnpkg.com/@medusajs/types/-/types-2.23.1.tgz#e40f0221aac74e60e3500689b2085bcc61e80c9c"
-  integrity sha512-npM1qd6mjuaTNgquCYBdH4TC6jCVG7i6MTS6nSXUROh61vim/+DFkEnAodMC6nSmy+lwllv14oDrWEC/SLU7NA==
+"@medusajs/types@2.23.2":
+  version "2.23.2"
+  resolved "https://registry.yarnpkg.com/@medusajs/types/-/types-2.23.2.tgz#4b561272c424c0525af890b0058742d17b809e32"
+  integrity sha512-is+tWbvI076n4KVGKko3Tuw74PrUnFhPTAUziNTvaX1Xxbd0O2WgFPKYuFXqjB8ThcNhR/gSCeus9uP9f53toA==
   dependencies:
     bignumber.js "^11.1.5"
 
