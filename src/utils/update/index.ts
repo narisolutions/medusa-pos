@@ -9,4 +9,34 @@ const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const canInstallUpdateNow = (cart: { itemCount: number; draftOrderId: string | null }): boolean =>
   cart.itemCount === 0 && !cart.draftOrderId;
 
-export { UPDATE_CHECK_INTERVAL_MS, canInstallUpdateNow };
+type InstallableUpdate<Progress> = {
+  download: (onProgress?: (event: Progress) => void) => Promise<void>;
+  install: () => Promise<void>;
+};
+
+type InstallDeps<Progress> = {
+  canInstall: () => boolean;
+  saveSettings: () => Promise<void>;
+  restart: () => Promise<void>;
+  onProgress?: (event: Progress) => void;
+};
+
+/**
+ * Downloads an update and installs it, unless a sale was started meanwhile: "sale_open"
+ * means it is downloaded and waiting.
+ */
+const installUpdate = async <Progress>(
+  update: InstallableUpdate<Progress>,
+  deps: InstallDeps<Progress>,
+  { isDownloaded = false }: { isDownloaded?: boolean } = {}
+): Promise<"installed" | "sale_open"> => {
+  if (!isDownloaded) await update.download(deps.onProgress);
+  if (!deps.canInstall()) return "sale_open";
+  // Before installing: on Windows the installer ends the app itself.
+  await deps.saveSettings();
+  await update.install();
+  await deps.restart();
+  return "installed";
+};
+
+export { UPDATE_CHECK_INTERVAL_MS, canInstallUpdateNow, installUpdate };

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { playSound } from "@/utils/sounds";
 import constants from "@/utils/constants";
-import { SCAN_MAX_GAP_MS, isEditableTarget, isScannerBurst } from "@/utils/pos/barcode/wedge";
+import { SCAN_MAX_GAP_MS, isCapitalsKey, isEditableTarget, isScannerBurst } from "@/utils/pos/barcode/wedge";
 
 interface UseWedgeScannerProps {
   onScan: (code: string) => void;
@@ -50,6 +50,7 @@ const useWedgeScanner = ({ onScan, inputRef, enabled = true }: UseWedgeScannerPr
     // so a code is submitted once, not once by each.
     const handleKeyDown = (event: KeyboardEvent) => {
       if (!enabledRef.current || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (isCapitalsKey(event.key)) return;
 
       const input = inputRef?.current ?? null;
       // Another field (a dialog, a form) is the operator's; a scan there is not ours.

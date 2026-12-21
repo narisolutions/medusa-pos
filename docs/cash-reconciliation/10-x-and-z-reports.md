@@ -76,9 +76,11 @@ One line per payment-method **type**, in a fixed order, each with a **count** an
   cash line can differ from *cash sales* in the cash block only by cash rounding: the
   tender line is the captured amount, the cash block the rounded amount that hit the
   drawer.
-- A **pay-later** order with nothing captured yet (typically one awaiting a bank transfer)
-  is in no tender line. It is shown as its own counter: *Unpaid — count, sum* of order
-  totals.
+- An order with **no money taken** (a pay-later sale awaiting a bank transfer, or one whose
+  payment failed) is in no tender line. It is shown as its own counter: *Unpaid — count, sum*
+  of order totals.
+- A payment counts once it is **captured**. One Medusa only authorized counts when the till
+  finished the sale as paid; otherwise the order is unpaid.
 - Tenders are counted on the session's **own orders**. A payment taken later on an order
   from an earlier session shows on neither (its cash is a pay-in, as post-sale cash is).
 - A total line sums all tenders.
@@ -101,7 +103,7 @@ paper is the record a manager signs.
 
 ### 6. Counters
 
-- Sales: number of non-cancelled orders in the session.
+- Sales: number of non-cancelled orders in the session, unpaid ones included.
 - Cancelled: number of cancelled orders in the session.
 
 ### 7. Close block (Z only)
@@ -266,6 +268,7 @@ move sessions to the backend (phase 2), not to fiscalise the till.
 | 2026-10-28 | Zeros print. |
 | 2026-10-28 | Only cash moves the drawer (unchanged). Rounding stays checkout-only (unchanged). One till = one session (unchanged). |
 | 2026-10-28 | Pay-later orders with nothing captured are a separate *Unpaid* counter, not part of any tender. |
+| 2026-12-21 | A web shop's orders are not the till's: they count only for money a till took. |
 | 2026-10-29 | A Z says REPRINT only after its first paper print; a PDF is not a print. |
 | 2026-10-29 | The cash register's Z number is digits only. |
 | 2026-10-29 | The PDF is a receipt-width page, not A4. |

@@ -1,6 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { setLocale } from "@/i18n";
-import { formatTimeAgo, isNetworkError, isNotFoundError } from "@/utils/helpers";
+import { formatTimeAgo, handleErrorToast, isNetworkError, isNotFoundError } from "@/utils/helpers";
+
+const toast = vi.hoisted(() => ({ error: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
+beforeEach(() => toast.error.mockClear());
 
 describe("isNetworkError", () => {
   it("recognises a request that got no answer", () => {
@@ -56,5 +60,37 @@ describe("formatTimeAgo", () => {
     } finally {
       await setLocale("en");
     }
+  });
+});
+
+describe("handleErrorToast", () => {
+  const httpError = (body: unknown) =>
+    Object.assign(new Error("HTTP 400: Bad Request"), { status: 400, statusText: "Bad Request", body });
+
+  it("shows the reason the server gave, not the status line", () => {
+    handleErrorToast(httpError({ type: "invalid_data", message: "Order is already paid" }));
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith("Order is already paid");
+  });
+
+  it("falls back to the status line when the server gave none", () => {
+    handleErrorToast(httpError(undefined));
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith("HTTP 400: Bad Request");
+  });
+
+  it("does not show a proxy's error page", () => {
+    handleErrorToast(httpError("<!DOCTYPE html><html><body>502 Bad Gateway</body></html>"));
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith("HTTP 400: Bad Request");
+  });
+
+  it("keeps its own message for a lost connection, but not for a refusal that mentions one", () => {
+    handleErrorToast(new Error("Request timed out after 15s"));
+    expect(toast.error.mock.calls[0][1]).toEqual({ id: "network-unreachable" });
+    handleErrorToast(httpError({ message: "The terminal timed out" }));
+    expect(toast.error).toHaveBeenLastCalledWith("The terminal timed out");
+  });
+
+  it("uses the caller's words when the error says nothing", () => {
+    handleErrorToast({}, { fallback: "The order could not be created" });
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith("The order could not be created");
   });
 });

@@ -30,7 +30,8 @@ const getTauriInvokeErrorMessage = (error: unknown, fallback: string): string =>
 const getApiErrorMessage = (error: unknown, fallback: string): string => {
   if (error && typeof error === "object" && "body" in error) {
     const { body } = error as { body?: unknown };
-    if (typeof body === "string" && body.trim().length > 0) {
+    // A page of HTML is a proxy's error screen, not a reason anyone can read.
+    if (typeof body === "string" && body.trim().length > 0 && !body.trim().startsWith("<")) {
       return body;
     }
     if (body && typeof body === "object" && "message" in body) {
@@ -66,7 +67,7 @@ const isNotFoundError = (error: unknown): boolean =>
 
 const handleErrorToast = (
   error: unknown,
-  options?: { posEndpointError?: boolean }
+  options?: { posEndpointError?: boolean; fallback?: string }
 ) => {
   if (options?.posEndpointError) {
     const { status, body } = error as { status?: number; body?: unknown };
@@ -103,13 +104,7 @@ const handleErrorToast = (
     return;
   }
 
-  if (error instanceof Error) {
-    toast.error(error.message);
-  } else if (typeof error === "string") {
-    toast.error(error);
-  } else {
-    toast.error(t("errors.something_went_wrong_toast"));
-  }
+  toast.error(getApiErrorMessage(error, options?.fallback ?? t("errors.something_went_wrong_toast")));
 };
 
 const formatDate = (date: Date | string): string => formatDateTime(date);
