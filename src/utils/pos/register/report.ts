@@ -1,8 +1,6 @@
 import { AdminOrder, AdminStore } from "@medusajs/types";
 import { fromMinorUnits, toMinorUnits, toNumber } from "@/utils/pos/pricing";
-import { getMethodType } from "@/utils/settings/store/metadata";
-import { getOrderPaymentProviderId } from "@/utils/pos/payment";
-import { orderCashParts } from "@/utils/pos/register";
+import { orderCashParts, shiftPayments } from "@/utils/pos/register";
 import type {
   CountSum,
   RegisterSession,
@@ -12,8 +10,6 @@ import type {
 
 /** Fixed print order of the tender lines; every one prints, zeros included. */
 export const REPORT_TENDERS: ReportTender[] = ["cash", "card", "bank_transfer", "transfer"];
-
-const SYSTEM_DEFAULT_PROVIDER = "pp_system_default";
 
 type Tally = { count: number; minor: number };
 
@@ -56,23 +52,14 @@ export function buildSessionReport(
     cashSales += toMinorUnits(parts.sales);
     cashRefunds += toMinorUnits(parts.refunds);
 
-    const payments = (order.payment_collections ?? []).flatMap((c) => c.payments ?? []);
-    if (payments.length === 0) {
-      const meta = order.metadata as Record<string, unknown> | null | undefined;
-      if (meta?.pay_later === true) add(unpaid, toMinorUnits(toNumber(order.total)));
-      continue;
-    }
+    const payments = shiftPayments(order, store);
+    const total = toMinorUnits(toNumber(order.total));
+    if (payments.length === 0 && total > 0) add(unpaid, total);
 
-    for (const payment of payments) {
-      // markAsPaid captures as pp_system_default; the order's session keeps the real method.
-      const providerId =
-        payment.provider_id === SYSTEM_DEFAULT_PROVIDER ? getOrderPaymentProviderId(order) : payment.provider_id;
-      const tender = getMethodType(store, providerId);
-      add(tenders[tender], toMinorUnits(toNumber(payment.amount)));
-
-      const refunds = (payment as { refunds?: { amount?: unknown }[] }).refunds ?? [];
+    for (const { method, amount, refunds } of payments) {
+      add(tenders[method], toMinorUnits(amount));
       for (const refund of refunds) {
-        add(tender === "cash" ? cashRefundTally : otherRefundTally, toMinorUnits(toNumber(refund.amount)));
+        add(method === "cash" ? cashRefundTally : otherRefundTally, toMinorUnits(refund));
       }
     }
   }

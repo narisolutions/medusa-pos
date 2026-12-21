@@ -16,7 +16,7 @@ export const useExpectedCash = (session: RegisterSession | null) => {
 
   const { expectedCash, report } = useMemo(() => {
     if (!session) return { expectedCash: 0, report: null };
-    const own = ordersForSession(orders ?? [], session);
+    const own = ordersForSession(orders ?? [], session, store);
     return {
       expectedCash: computeExpectedCash(session, own, store),
       report: buildSessionReport(session, own, store),
