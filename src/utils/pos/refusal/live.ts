@@ -43,7 +43,7 @@ async function explainRefusalError(error: unknown, lines: RefusalLine[]): Promis
     availability: products ? availabilityFromProducts(products) : null,
     inventoryItemVariant: products ? inventoryItemVariants(products) : undefined,
   });
-  return refusal ? refusalMessage(refusal, t) : null;
+  return refusal ? refusalMessage(refusal, (key, options) => t(key, options ?? {})) : null;
 }
 
 export { explainRefusalError };
