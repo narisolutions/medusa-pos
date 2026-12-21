@@ -543,7 +543,8 @@
     "status_partially_authorized": "Częściowo autoryzowane",
     "status_partially_refunded": "Częściowo zwrócone",
     "filter_to_fulfil": "Do realizacji",
-    "quick_filter_label": "Pokaż"
+    "quick_filter_label": "Pokaż",
+    "scan_not_amount": "To był skan, więc kwota się nie zmieniła. Wpisz otrzymaną gotówkę."
   },
   "parked": {
     "title": "Odłożone sprzedaże",
@@ -895,7 +896,7 @@
       "transport_label": "Tryb wprowadzania",
       "transport_wedge": "Klawiatura (domyślnie)",
       "transport_serial": "Szeregowy (Virtual COM)",
-      "transport_wedge_hint": "Skaner wpisuje to, co odczyta. Bez konfiguracji, ale układ klawiatury może zmienić interpunkcję i działają tylko kody numeryczne.",
+      "transport_wedge_hint": "Skaner wpisuje to, co odczyta. Po każdym kodzie musi wysłać Enter, co większość robi fabrycznie. Układ klawiatury może zmienić interpunkcję.",
       "transport_serial_hint": "Skaner wysyła bajty na port COM. Najpierw przełącz skaner w tryb Virtual COM kodem konfiguracyjnym z instrukcji.",
       "port_label": "Port",
       "port_none": "Nie wybrano portu",
@@ -1152,7 +1153,8 @@
       "opened_closed": "Otwarto – zamknięto",
       "fiscal_z_ref": "Z kasy rejestrującej",
       "empty": "Brak zamkniętych sesji."
-    }
+    },
+    "movement_parked_sale": "Zamówienie #{{id}}: odłożona sprzedaż opłacona gotówką"
   },
   "ui": {
     "numpad_clear": "Wyczyść",

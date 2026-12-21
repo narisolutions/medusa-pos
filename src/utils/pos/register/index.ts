@@ -1,12 +1,16 @@
 import { fromMinorUnits, toMinorUnits, toNumber } from "@/utils/pos/pricing";
 import { AdminOrder, AdminStore } from "@medusajs/types";
-import { getMethodType } from "@/utils/settings/store/metadata";
-import { getOrderPaymentMethodType } from "@/utils/pos/payment";
+import {
+  getMethodType,
+  getPaymentMethodsForSettings,
+  type PaymentMethodType,
+} from "@/utils/settings/store/metadata";
+import { getOrderPaymentProviderId, SYSTEM_DEFAULT_PROVIDER } from "@/utils/pos/payment";
 import type { RegisterSession } from "@/types/register";
 
 /**
  * Cash-reconciliation helpers. Pure and (mostly) backend-agnostic — the only
- * Medusa-aware seam is `orderCashContribution`, which reads payment collections.
+ * Medusa-aware seam is `shiftPayments`, which reads payment collections.
  * See docs/cash-reconciliation/09-portability.md.
  *
  * Sums run in integer minor units (tetri) and return display units: added as floats,
@@ -55,16 +59,76 @@ export function needsOpenRegister(
   return businessDay(session.openedAt, cutoffHour) < businessDay(now, cutoffHour);
 }
 
+type ShiftPayment = {
+  amount: number;
+  method: PaymentMethodType;
+  refunds: number[];
+  /** Taken with the sale itself, not later for added items or an exchange. */
+  isSale: boolean;
+  /** Medusa's fallback provider took it and no attempt names the real method. */
+  isMethodUnknown: boolean;
+};
+
+const sessionStamp = (order: AdminOrder): string | undefined => {
+  const stamp = (order.metadata as Record<string, unknown> | null | undefined)?.register_session_id;
+  return typeof stamp === "string" && stamp.length > 0 ? stamp : undefined;
+};
+
 /**
- * Cash contribution of a single order to the drawer, in display units.
- * - Cancelled orders contribute 0.
- * - Split payments: only cash-typed payments count.
- * - Refunds on cash payments subtract.
- * - Cash-rounding markets: the rounded `metadata.cash_collected` (the amount that
- *   physically hit the drawer) is preferred over the exact captured total.
- * - Fallback for orders missing per-provider granularity (e.g. pp_system_default):
- *   use the canonical method type against the order total, minus refunds.
+ * The payments a shift counts for an order: captured ones only, as a failed capture leaves a
+ * payment that took no money. With none captured, a completed order's authorized ones count:
+ * checkout finishes such a sale as paid, with the cash in the drawer. On an order no till
+ * stamped (a web shop's), only those made with one of the store's own methods, or carrying
+ * a till's cash stamp.
  */
+export function shiftPayments(order: AdminOrder, store: AdminStore | null | undefined): ShiftPayment[] {
+  const tillMethods = sessionStamp(order)
+    ? null
+    : new Set(getPaymentMethodsForSettings(store).map((method) => method.id?.toLowerCase()));
+
+  const collections = order.payment_collections ?? [];
+  const isCaptured = (payment: { captured_at?: unknown }) => payment.captured_at !== null;
+  const anyCaptured = collections.some((collection) => collection.payments?.some(isCaptured));
+  // Not a pay-later order: the backend completes one on delivery, paid or not.
+  const isFinishedAsPaid = order.status === "completed" && order.metadata?.pay_later !== true;
+  const counts = anyCaptured ? isCaptured : () => isFinishedAsPaid;
+
+  return [...collections]
+    .sort((a, b) => new Date(a.created_at ?? 0).getTime() - new Date(b.created_at ?? 0).getTime())
+    .map((collection) => ({
+      collection,
+      taken: (collection.payments ?? []).filter(counts),
+    }))
+    // An edit on an unpaid order replaces its collection, so the first one paid is the sale.
+    .filter(({ taken }) => taken.length > 0)
+    .flatMap(({ collection, taken }, index) =>
+      taken.flatMap((payment) => {
+        // markAsPaid captures as pp_system_default; the session keeps the real method.
+        const providerId =
+          payment.provider_id === SYSTEM_DEFAULT_PROVIDER
+            ? (collection.payment_sessions?.[0]?.provider_id ?? getOrderPaymentProviderId(order))
+            : payment.provider_id;
+        const isMethodUnknown = providerId === SYSTEM_DEFAULT_PROVIDER;
+        const isTills =
+          !tillMethods ||
+          tillMethods.has(providerId?.toLowerCase() ?? "") ||
+          (isMethodUnknown && cashCollectedFromMeta(order) !== null);
+        if (!isTills) return [];
+        const refunds = (payment as { refunds?: { amount?: unknown }[] }).refunds ?? [];
+        return [
+          {
+            amount: toNumber(payment.amount),
+            method: getMethodType(store, providerId),
+            refunds: refunds.map((refund) => toNumber(refund.amount)),
+            isSale: index === 0,
+            isMethodUnknown,
+          },
+        ];
+      })
+    );
+}
+
+/** An order's effect on the drawer: cash in less cash refunded, in display units. */
 export function orderCashContribution(
   order: AdminOrder,
   store: AdminStore | null | undefined
@@ -73,51 +137,33 @@ export function orderCashContribution(
   return fromMinorUnits(toMinorUnits(sales) - toMinorUnits(refunds));
 }
 
-/** An order's drawer cash split into what came in and what was refunded, in display units. */
+/**
+ * An order's drawer cash split into what came in and what was refunded, in display units.
+ * A cancelled order counts for nothing.
+ */
 export function orderCashParts(
   order: AdminOrder,
   store: AdminStore | null | undefined
 ): { sales: number; refunds: number } {
   if (order.status === "canceled") return { sales: 0, refunds: 0 };
 
-  const collections = [...(order.payment_collections ?? [])].sort(
-    (a, b) => new Date(a.created_at ?? 0).getTime() - new Date(b.created_at ?? 0).getTime()
-  );
-  let cashPayments = 0;
-  let cashTopUps = 0;
-  let cashRefunds = 0; // all three in minor units
-  let cashPaymentSeen = false;
+  const payments = shiftPayments(order, store);
+  const cash = payments.filter((payment) => payment.method === "cash");
+  const sum = (amounts: number[]) => amounts.reduce((total, amount) => total + toMinorUnits(amount), 0);
+  const saleCash = cash.filter((payment) => payment.isSale).map((payment) => payment.amount);
+  const topUps = cash.filter((payment) => !payment.isSale).map((payment) => payment.amount);
 
-  for (const [index, collection] of collections.entries()) {
-    for (const payment of collection.payments ?? []) {
-      if (getMethodType(store, payment.provider_id) === "cash") {
-        cashPaymentSeen = true;
-        const amount = toMinorUnits(toNumber(payment.amount));
-        cashPayments += amount;
-        // Later collections are post-sale top-ups (added items, an exchange difference).
-        if (index > 0) cashTopUps += amount;
-        const refunds = (payment as { refunds?: { amount?: unknown }[] }).refunds ?? [];
-        for (const refund of refunds) cashRefunds += toMinorUnits(toNumber(refund.amount));
-      }
-    }
-  }
-
-  // Prefer the rounded cash actually collected (stamped at checkout) so expected
-  // cash matches the physical drawer in cash-rounding markets. The stamp covers the
-  // sale only, so cash top-ups after it are added; refunds still net out.
+  // The rounded cash stamped at checkout is what hit the drawer, but the stamp outlives a
+  // failed capture: it stands for the sale's cash only when some was taken, or when the
+  // payment doesn't say how it was made.
   const collected = cashCollectedFromMeta(order);
-  if (collected != null) {
-    return { sales: fromMinorUnits(toMinorUnits(collected) + cashTopUps), refunds: fromMinorUnits(cashRefunds) };
-  }
+  const mayBeCash = saleCash.length > 0 || payments.some((payment) => payment.isSale && payment.isMethodUnknown);
+  const sale = mayBeCash && collected != null ? toMinorUnits(collected) : sum(saleCash);
 
-  if (cashPaymentSeen) return { sales: fromMinorUnits(cashPayments), refunds: fromMinorUnits(cashRefunds) };
-
-  if (getOrderPaymentMethodType(order, store) === "cash") {
-    const refunded = toNumber((order as { refunded_total?: unknown }).refunded_total);
-    return { sales: toNumber(order.total), refunds: refunded };
-  }
-
-  return { sales: 0, refunds: 0 };
+  return {
+    sales: fromMinorUnits(sale + sum(topUps)),
+    refunds: fromMinorUnits(sum(cash.flatMap((payment) => payment.refunds))),
+  };
 }
 
 /** Rounded cash collected, stamped at checkout (`metadata.cash_collected`), or null. */
@@ -147,15 +193,17 @@ export function movementTotals(session: RegisterSession): {
 }
 
 /**
- * The session's own orders among those created since it opened. An order stamped with a
- * register session belongs to that session only; an unstamped one (from before stamping
- * existed) is attributed by its created_at window, which the caller's query already applied.
+ * The session's own orders among those created since it opened: the ones a till stamped with
+ * it, and unstamped ones a till took money for.
  */
-export function ordersForSession(orders: AdminOrder[], session: RegisterSession): AdminOrder[] {
+export function ordersForSession(
+  orders: AdminOrder[],
+  session: RegisterSession,
+  store: AdminStore | null | undefined
+): AdminOrder[] {
   return orders.filter((order) => {
-    const stamped = (order.metadata as Record<string, unknown> | null | undefined)
-      ?.register_session_id;
-    return typeof stamped === "string" && stamped.length > 0 ? stamped === session.id : true;
+    const stamp = sessionStamp(order);
+    return stamp ? stamp === session.id : shiftPayments(order, store).length > 0;
   });
 }
 

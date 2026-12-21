@@ -543,7 +543,8 @@
     "status_partially_authorized": "Teilweise autorisiert",
     "status_partially_refunded": "Teilweise erstattet",
     "filter_to_fulfil": "Zu erfüllen",
-    "quick_filter_label": "Anzeigen"
+    "quick_filter_label": "Anzeigen",
+    "scan_not_amount": "Das war ein Scan, der Betrag wurde nicht geändert. Geben Sie das erhaltene Bargeld ein."
   },
   "parked": {
     "title": "Geparkte Verkäufe",
@@ -895,7 +896,7 @@
       "transport_label": "Eingabemodus",
       "transport_wedge": "Tastatur (Standard)",
       "transport_serial": "Seriell (Virtual COM)",
-      "transport_wedge_hint": "Der Scanner tippt, was er liest. Ohne Einrichtung, aber das Tastaturlayout kann Satzzeichen verändern und nur numerische Barcodes werden erkannt.",
+      "transport_wedge_hint": "Der Scanner tippt, was er liest. Er muss nach jedem Code Enter senden, was die meisten ab Werk tun. Das Tastaturlayout kann Satzzeichen verändern.",
       "transport_serial_hint": "Der Scanner sendet Bytes über einen COM-Port. Stellen Sie den Scanner zuerst mit dem Konfigurations-Barcode aus seinem Handbuch auf Virtual COM um.",
       "port_label": "Port",
       "port_none": "Kein Port ausgewählt",
@@ -1152,7 +1153,8 @@
       "opened_closed": "Geöffnet – geschlossen",
       "fiscal_z_ref": "Registrierkasse Z",
       "empty": "Noch keine geschlossenen Sitzungen."
-    }
+    },
+    "movement_parked_sale": "Bestellung #{{id}}: geparkter Verkauf bar bezahlt"
   },
   "ui": {
     "numpad_clear": "Löschen",
