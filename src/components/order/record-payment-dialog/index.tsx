@@ -29,6 +29,7 @@ const RecordPaymentDialog: React.FC<Props> = ({ isOpen, onClose, order }) => {
     isCashSelected,
     cashDue,
     tender,
+    handleCashKeyDown,
   } = useRecordPayment(order, onClose);
   const due = isCashSelected ? cashDue : total;
 
@@ -70,6 +71,7 @@ const RecordPaymentDialog: React.FC<Props> = ({ isOpen, onClose, order }) => {
           {isCashSelected && (
             <CashTender
               tender={tender}
+              onKeyDown={handleCashKeyDown}
               currency={displayCurrency}
               disabled={isProcessing}
               onEnter={tender.canProcessPayment && !isProcessing ? () => void handleConfirm() : undefined}

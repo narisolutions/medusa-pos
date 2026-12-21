@@ -4,6 +4,7 @@ import { useTranslation } from "@/i18n";
 import { AdminOrder } from "@medusajs/types";
 import { toast } from "sonner";
 import {
+  getApiErrorMessage,
   handleErrorToast,
   printerIssueStaffHintToast,
 } from "@/utils/helpers";
@@ -224,9 +225,7 @@ export const useOrder = (order: AdminOrder) => {
       toast.success(t("orders.shipment_created_success"));
       invalidateOrderQueries();
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Unknown error";
-      handleErrorToast(t("orders.failed_to_create_shipment", { error: errorMessage }));
+      handleErrorToast(t("orders.failed_to_create_shipment", { error: getApiErrorMessage(error, t("common.error")) }));
     } finally {
       setIsCreatingShipment(false);
     }
@@ -258,9 +257,7 @@ export const useOrder = (order: AdminOrder) => {
       invalidateOrderQueries();
       navigate(ROUTES.orders);
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Unknown error";
-      handleErrorToast(t("orders.failed_to_mark_as_picked_up", { error: errorMessage }));
+      handleErrorToast(t("orders.failed_to_mark_as_picked_up", { error: getApiErrorMessage(error, t("common.error")) }));
     } finally {
       setIsMarkingAsPickedUp(false);
     }

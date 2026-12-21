@@ -28,6 +28,12 @@ describe("a scan into the cash field", () => {
     press(["Shift", "W", "Shift", "N", "1", "2", "3", "4", "Enter"], 8);
     expect(onScan).toHaveBeenCalledTimes(1);
   });
+
+  it("is recognised when the scanner uses Caps Lock instead", () => {
+    press(["CapsLock", ..."WINE123", "CapsLock", "Enter"], 8, "50");
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("50");
+    expect(onScan).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("an amount typed by hand", () => {

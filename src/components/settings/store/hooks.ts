@@ -13,16 +13,9 @@ import {
   bankDetailsPayload,
   savedBankAccounts,
 } from "@/utils/settings/store/metadata";
+import { logoDataUrl } from "@/utils/settings/store/logo";
 import storage from "@/utils/storage";
 import constants from "@/utils/constants";
-
-const MIME_MAP: Record<string, string> = {
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  svg: "image/svg+xml",
-  webp: "image/webp",
-};
 
 async function pickAndConvertLogo(): Promise<string | null> {
   const { open } = await import("@tauri-apps/plugin-dialog");
@@ -43,10 +36,7 @@ async function pickAndConvertLogo(): Promise<string | null> {
     throw new Error(t("settings.store.logo_too_large"));
   }
 
-  const ext = (selected as string).split(".").pop()?.toLowerCase() ?? "png";
-  const mime = MIME_MAP[ext] ?? "image/png";
-  const base64 = btoa(String.fromCharCode(...new Uint8Array(bytes)));
-  return `data:${mime};base64,${base64}`;
+  return logoDataUrl(bytes, selected as string);
 }
 
 interface Props {

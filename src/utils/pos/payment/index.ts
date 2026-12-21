@@ -7,7 +7,7 @@ import {
 } from "@/utils/settings/store/metadata";
 import { toNumber } from "@/utils/pos/pricing";
 
-const SYSTEM_DEFAULT_PROVIDER = "pp_system_default";
+export const SYSTEM_DEFAULT_PROVIDER = "pp_system_default";
 
 /** Medusa registers a till tender as `pp_<identifier>_pos`; the rest belong to a web shop or a delivery platform. */
 const isTillProvider = (id: string): boolean => id.endsWith("_pos") || id === SYSTEM_DEFAULT_PROVIDER;

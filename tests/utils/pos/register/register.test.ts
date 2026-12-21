@@ -131,7 +131,7 @@ describe("orderCashContribution", () => {
       status: "completed",
       total: 99.97,
       metadata: { cash_collected: 100 },
-      payment_collections: [],
+      payment_collections: [{ payments: [{ provider_id: "pp_cash_pos", amount: 99.97 }] }],
     } as unknown as AdminOrder;
     expect(orderCashContribution(order, store)).toBe(100);
   });
@@ -141,7 +141,7 @@ describe("orderCashContribution", () => {
       status: "completed",
       total: 50,
       metadata: { cash_collected: "45.50" },
-      payment_collections: [],
+      payment_collections: [{ payments: [{ provider_id: "pp_cash_pos", amount: 45.52 }] }],
     } as unknown as AdminOrder;
     expect(orderCashContribution(order, store)).toBe(45.5);
   });
@@ -199,13 +199,13 @@ describe("computeExpectedCash", () => {
         status: "completed",
         total: 60,
         metadata: { cash_collected: 60 },
-        payment_collections: [],
+        payment_collections: [{ payments: [{ provider_id: "pp_cash_pos", amount: 60 }] }],
       },
       {
         status: "completed",
         total: 15,
         metadata: { cash_collected: 15 },
-        payment_collections: [],
+        payment_collections: [{ payments: [{ provider_id: "pp_cash_pos", amount: 15 }] }],
       },
     ] as unknown as AdminOrder[];
 
@@ -223,7 +223,7 @@ describe("computeExpectedCash", () => {
       status: "completed",
       total,
       metadata: { cash_collected: total },
-      payment_collections: [],
+      payment_collections: [{ payments: [{ provider_id: "pp_cash_pos", amount: total }] }],
     })) as unknown as AdminOrder[];
     expect(computeExpectedCash(session({ openingFloat: 100 }), orders, store)).toBe(132.27);
   });
@@ -252,8 +252,22 @@ describe("ordersForSession", () => {
   const stamped = (id: string, sessionId?: string) =>
     ({ id, metadata: sessionId ? { register_session_id: sessionId } : {} }) as unknown as AdminOrder;
 
-  it("keeps orders stamped with this session and unstamped ones, drops another session's", () => {
-    const orders = [stamped("a", "s1"), stamped("b", "s2"), stamped("c"), stamped("d", "")];
-    expect(ordersForSession(orders, session({ id: "s1" })).map((o) => o.id)).toEqual(["a", "c", "d"]);
+  const paidBy = (id: string, provider_id: string, captured_at: string | null = "2026-08-01T11:00:00Z") =>
+    ({ id, metadata: {}, payment_collections: [{ payments: [{ provider_id, amount: 50, captured_at }] }] }) as unknown as AdminOrder;
+  const ids = (orders: AdminOrder[]) => ordersForSession(orders, session({ id: "s1" }), store).map((o) => o.id);
+
+  it("keeps orders stamped with this session, drops another session's", () => {
+    expect(ids([stamped("a", "s1"), stamped("b", "s2")])).toEqual(["a"]);
+  });
+
+  it("keeps an unstamped order only when it was paid with a method this store's tills use", () => {
+    expect(
+      ids([
+        paidBy("web, paid online", "pp_flitt_shop"),
+        paidBy("web, cash at the till", "pp_cash_pos"),
+        paidBy("web, cash never captured", "pp_cash_pos", null),
+        stamped("web, unpaid"),
+      ])
+    ).toEqual(["web, cash at the till"]);
   });
 });
