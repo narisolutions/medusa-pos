@@ -14,10 +14,12 @@ interface Props {
   disabled?: boolean;
   /** The numpad's Enter, when the amount covers what is due. */
   onEnter?: () => void;
+  /** Keys typed into the amount, e.g. to refuse a scan. */
+  onKeyDown?: (event: React.KeyboardEvent) => void;
 }
 
 /** Cash handed over: the amount, notes to count it in, the numpad and the change, as at checkout. */
-const CashTender: React.FC<Props> = ({ tender, currency, disabled, onEnter }) => {
+const CashTender: React.FC<Props> = ({ tender, currency, disabled, onEnter, onKeyDown }) => {
   const { t } = useTranslation();
   const { customerPaid, change, billCounts, quickAmounts } = tender;
   const tendered = parseFloat(customerPaid) || 0;
@@ -32,6 +34,7 @@ const CashTender: React.FC<Props> = ({ tender, currency, disabled, onEnter }) =>
             type="number"
             value={customerPaid}
             onChange={(e) => tender.handleCashValueChange(e.target.value)}
+            onKeyDown={onKeyDown}
             placeholder="0.00"
             aria-label={t("checkout.cash_tendered_label")}
             className="text-4xl h-16 text-right font-bold border-2 pl-48 pr-14 rounded-lg"

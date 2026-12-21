@@ -113,3 +113,13 @@ describe("paying a sale parked before this shift opened", () => {
     expect(till.addMovement).not.toHaveBeenCalled();
   });
 });
+
+describe("a sale the server refuses", () => {
+  it("shows the server's reason", async () => {
+    till.draftOrder.retrieve.mockRejectedValue(
+      Object.assign(new Error("HTTP 400: Bad Request"), { status: 400, body: { message: "Region is not active" } })
+    );
+    await runHook(() => usePaymentModal("order_1", vi.fn(), true)).handleProcessPayment();
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith("Region is not active");
+  });
+});

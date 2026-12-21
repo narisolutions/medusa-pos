@@ -543,7 +543,8 @@
     "status_partially_authorized": "Delvis auktoriserad",
     "status_partially_refunded": "Delvis återbetald",
     "filter_to_fulfil": "Att leverera",
-    "quick_filter_label": "Visa"
+    "quick_filter_label": "Visa",
+    "scan_not_amount": "Det var en skanning, så beloppet ändrades inte. Skriv in de kontanter du fick."
   },
   "parked": {
     "title": "Parkerade köp",
@@ -895,7 +896,7 @@
       "transport_label": "Inmatningsläge",
       "transport_wedge": "Tangentbord (standard)",
       "transport_serial": "Seriell (Virtual COM)",
-      "transport_wedge_hint": "Läsaren skriver det den läser. Ingen konfiguration behövs, men tangentbordslayouten kan ändra skiljetecken och bara numeriska streckkoder känns igen.",
+      "transport_wedge_hint": "Läsaren skriver det den läser. Den måste skicka Enter efter varje kod, vilket de flesta gör från fabrik. Tangentbordslayouten kan ändra skiljetecken.",
       "transport_serial_hint": "Läsaren skickar bytes på en COM-port. Ställ först om läsaren till Virtual COM med konfigurationskoden i dess manual.",
       "port_label": "Port",
       "port_none": "Ingen port vald",

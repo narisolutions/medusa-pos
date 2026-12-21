@@ -543,7 +543,8 @@
     "status_partially_authorized": "Parcialmente autorizado",
     "status_partially_refunded": "Parcialmente reembolsado",
     "filter_to_fulfil": "Por preparar",
-    "quick_filter_label": "Mostrar"
+    "quick_filter_label": "Mostrar",
+    "scan_not_amount": "Eso fue un escaneo, así que el importe no cambió. Escriba el efectivo recibido."
   },
   "parked": {
     "title": "Ventas aparcadas",
@@ -895,7 +896,7 @@
       "transport_label": "Modo de entrada",
       "transport_wedge": "Teclado (predeterminado)",
       "transport_serial": "Serie (Virtual COM)",
-      "transport_wedge_hint": "El escáner escribe lo que lee. Sin configuración, pero la distribución del teclado puede alterar la puntuación y solo funcionan los códigos numéricos.",
+      "transport_wedge_hint": "El escáner escribe lo que lee. Debe enviar Intro después de cada código, como hacen casi todos de fábrica. La distribución del teclado puede alterar la puntuación.",
       "transport_serial_hint": "El escáner envía bytes por un puerto COM. Cambia primero el escáner a modo Virtual COM con el código de configuración de su manual.",
       "port_label": "Puerto",
       "port_none": "Ningún puerto seleccionado",
