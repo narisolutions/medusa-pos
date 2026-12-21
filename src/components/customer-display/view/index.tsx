@@ -22,8 +22,8 @@ function useLabel(language: string | undefined) {
   const main = i18next.getFixedT(bilingual ? "ka" : (language ?? i18next.language));
   const second = bilingual ? i18next.getFixedT("en") : null;
   return (key: string, options?: Record<string, unknown>) => ({
-    main: main(`${K}.${key}`, options),
-    second: second ? second(`${K}.${key}`, options) : undefined,
+    main: main(`${K}.${key}`, options ?? {}),
+    second: second ? second(`${K}.${key}`, options ?? {}) : undefined,
   });
 }
 
