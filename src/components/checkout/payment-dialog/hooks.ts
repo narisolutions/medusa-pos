@@ -495,10 +495,9 @@ const usePaymentModal = (
         playSound("error");
         showDisplayFailure(calculations.total);
         setFrozenDraft(null);
-        handleErrorToast(
-          (await explainRefusalError(error, cartLines(items))) ??
-            (error instanceof Error ? error.message : t("checkout.order_failed"))
-        );
+        handleErrorToast((await explainRefusalError(error, cartLines(items))) ?? error, {
+          fallback: t("checkout.order_failed"),
+        });
 
         // If the draft was already converted when the error occurred, close the modal
         // so the user can start a fresh checkout. Cart items are preserved.
@@ -601,10 +600,9 @@ const usePaymentModal = (
         playSound("error");
         showDisplayFailure(calculations.total);
         setFrozenDraft(null);
-        handleErrorToast(
-          (await explainRefusalError(error, cartLines(items))) ??
-            (error instanceof Error ? error.message : t("checkout.order_failed"))
-        );
+        handleErrorToast((await explainRefusalError(error, cartLines(items))) ?? error, {
+          fallback: t("checkout.order_failed"),
+        });
 
         // Never cancel a pay-later order. If the draft was already converted,
         // close so the cashier can continue; the order is in the orders list.
