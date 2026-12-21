@@ -896,7 +896,7 @@
       "transport_label": "Mode de saisie",
       "transport_wedge": "Clavier (par défaut)",
       "transport_serial": "Série (Virtual COM)",
-      "transport_wedge_hint": "Le lecteur tape ce qu'il lit. Aucun réglage, mais la disposition du clavier peut altérer la ponctuation et seuls les codes numériques sont reconnus.",
+      "transport_wedge_hint": "Le lecteur tape ce qu'il lit. Il doit envoyer Entrée après chaque code, ce que la plupart font d'usine. La disposition du clavier peut altérer la ponctuation.",
       "transport_serial_hint": "Le lecteur envoie des octets sur un port COM. Passez d'abord le lecteur en mode Virtual COM avec le code de configuration de son manuel.",
       "port_label": "Port",
       "port_none": "Aucun port sélectionné",

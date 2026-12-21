@@ -896,7 +896,7 @@
       "transport_label": "Input mode",
       "transport_wedge": "Keyboard (default)",
       "transport_serial": "Serial (Virtual COM)",
-      "transport_wedge_hint": "The scanner types what it reads. No setup needed, but the keyboard layout can rewrite punctuation and only numeric barcodes are recognised.",
+      "transport_wedge_hint": "The scanner types what it reads. It must send Enter after each code, as most do from the factory. The keyboard layout can rewrite punctuation.",
       "transport_serial_hint": "The scanner sends bytes on a COM port. Switch the scanner to Virtual COM mode with the configuration barcode in its manual first.",
       "port_label": "Port",
       "port_none": "No port selected",

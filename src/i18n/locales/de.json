@@ -896,7 +896,7 @@
       "transport_label": "Eingabemodus",
       "transport_wedge": "Tastatur (Standard)",
       "transport_serial": "Seriell (Virtual COM)",
-      "transport_wedge_hint": "Der Scanner tippt, was er liest. Ohne Einrichtung, aber das Tastaturlayout kann Satzzeichen verändern und nur numerische Barcodes werden erkannt.",
+      "transport_wedge_hint": "Der Scanner tippt, was er liest. Er muss nach jedem Code Enter senden, was die meisten ab Werk tun. Das Tastaturlayout kann Satzzeichen verändern.",
       "transport_serial_hint": "Der Scanner sendet Bytes über einen COM-Port. Stellen Sie den Scanner zuerst mit dem Konfigurations-Barcode aus seinem Handbuch auf Virtual COM um.",
       "port_label": "Port",
       "port_none": "Kein Port ausgewählt",
