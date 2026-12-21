@@ -543,7 +543,8 @@
     "status_partially_authorized": "Partiellement autorisée",
     "status_partially_refunded": "Partiellement remboursée",
     "filter_to_fulfil": "À traiter",
-    "quick_filter_label": "Afficher"
+    "quick_filter_label": "Afficher",
+    "scan_not_amount": "C'était un scan, le montant n'a pas changé. Saisissez les espèces reçues."
   },
   "parked": {
     "title": "Ventes en attente",

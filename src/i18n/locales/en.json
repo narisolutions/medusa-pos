@@ -543,7 +543,8 @@
     "status_partially_authorized": "Partially authorized",
     "status_partially_refunded": "Partially refunded",
     "filter_to_fulfil": "To fulfil",
-    "quick_filter_label": "Show"
+    "quick_filter_label": "Show",
+    "scan_not_amount": "That was a scan, so the amount was not changed. Type the cash you received."
   },
   "parked": {
     "title": "Parked sales",

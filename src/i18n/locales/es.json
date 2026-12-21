@@ -543,7 +543,8 @@
     "status_partially_authorized": "Parcialmente autorizado",
     "status_partially_refunded": "Parcialmente reembolsado",
     "filter_to_fulfil": "Por preparar",
-    "quick_filter_label": "Mostrar"
+    "quick_filter_label": "Mostrar",
+    "scan_not_amount": "Eso fue un escaneo, así que el importe no cambió. Escriba el efectivo recibido."
   },
   "parked": {
     "title": "Ventas aparcadas",

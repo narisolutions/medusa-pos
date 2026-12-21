@@ -543,7 +543,8 @@
     "status_partially_authorized": "ნაწილობრივ ავტორიზებული",
     "status_partially_refunded": "ნაწილობრივ დაბრუნებული",
     "filter_to_fulfil": "გასაცემი",
-    "quick_filter_label": "ჩვენება"
+    "quick_filter_label": "ჩვენება",
+    "scan_not_amount": "სკანირება — თანხა არ შეიცვალა. შეიყვანეთ მიღებული თანხა."
   },
   "parked": {
     "title": "გადადებული შეკვეთები",

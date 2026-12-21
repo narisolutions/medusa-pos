@@ -8,6 +8,8 @@ import { useTranslation } from "@/i18n";
 import { useQueryStore } from "@/hooks/queries/useQueryStore";
 import { useOrderProcessing } from "@/hooks/order/useOrderProcessing";
 import { useCashTender } from "@/hooks/order/useCashTender";
+import { useFieldScanGuard } from "@/hooks/barcode/useFieldScanGuard";
+import { playSound } from "@/utils/sounds";
 import { usePostSaleCash } from "@/hooks/order/usePostSaleCash";
 import { settleOutstanding } from "@/utils/pos/order-processing";
 import { toNumber } from "@/utils/pos/pricing";
@@ -26,7 +28,7 @@ export const useRecordPayment = (order: AdminOrder, onClose?: () => void) => {
   const queryClient = useQueryClient();
   const { data: store } = useQueryStore();
   const { processPaymentCollection } = useOrderProcessing();
-  const { record: recordCash, isCashBlocked } = usePostSaleCash();
+  const { record: recordCash, openDrawer, isCashBlocked } = usePostSaleCash();
   const { printOrderReceipt, getDefaultPrinter } = usePrinterService();
 
   const [isProcessing, setIsProcessing] = useState(false);
@@ -54,6 +56,14 @@ export const useRecordPayment = (order: AdminOrder, onClose?: () => void) => {
   const cashRoundingActive = isCashSelected && getCashRounding().enabled;
   const cashDue = cashRoundingActive ? roundCashAmount(toNumber(total)) : toNumber(total);
   const tender = useCashTender(cashDue, isCashSelected);
+  const handleCashKeyDown = useFieldScanGuard({
+    value: tender.customerPaid,
+    onChange: tender.handleCashValueChange,
+    onScan: () => {
+      handleErrorToast(t("orders.scan_not_amount"));
+      playSound("scanError");
+    },
+  });
 
   const handleConfirm = useCallback(async () => {
     if (submissionRef.current) return;
@@ -103,6 +113,7 @@ export const useRecordPayment = (order: AdminOrder, onClose?: () => void) => {
           cashDue,
           t("orders.post_sale.movement_payment", { id: order.display_id })
         );
+        openDrawer();
       }
 
       // Delivered + now paid → complete (skip if backend auto-completed; non-fatal).
@@ -144,14 +155,12 @@ export const useRecordPayment = (order: AdminOrder, onClose?: () => void) => {
         })();
       }
     } catch (error) {
-      handleErrorToast(
-        error instanceof Error ? error.message : t("orders.record_payment_failed")
-      );
+      handleErrorToast(error, { fallback: t("orders.record_payment_failed") });
     } finally {
       submissionRef.current = false;
       setIsProcessing(false);
     }
-  }, [selectedMethod, order, isTopUp, isCashBlocked, recordCash, processPaymentCollection, printOrderReceipt, getDefaultPrinter, queryClient, onClose, t, isCashSelected, cashDue, cashRoundingActive, currency, tender.canProcessPayment, tender.change, tender.customerPaid]);
+  }, [selectedMethod, order, isTopUp, isCashBlocked, recordCash, openDrawer, processPaymentCollection, printOrderReceipt, getDefaultPrinter, queryClient, onClose, t, isCashSelected, cashDue, cashRoundingActive, currency, tender.canProcessPayment, tender.change, tender.customerPaid]);
 
   return {
     methods,
@@ -164,5 +173,6 @@ export const useRecordPayment = (order: AdminOrder, onClose?: () => void) => {
     isCashSelected,
     cashDue,
     tender,
+    handleCashKeyDown,
   };
 };

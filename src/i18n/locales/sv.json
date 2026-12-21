@@ -543,7 +543,8 @@
     "status_partially_authorized": "Delvis auktoriserad",
     "status_partially_refunded": "Delvis återbetald",
     "filter_to_fulfil": "Att leverera",
-    "quick_filter_label": "Visa"
+    "quick_filter_label": "Visa",
+    "scan_not_amount": "Det var en skanning, så beloppet ändrades inte. Skriv in de kontanter du fick."
   },
   "parked": {
     "title": "Parkerade köp",

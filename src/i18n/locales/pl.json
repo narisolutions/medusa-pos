@@ -543,7 +543,8 @@
     "status_partially_authorized": "Częściowo autoryzowane",
     "status_partially_refunded": "Częściowo zwrócone",
     "filter_to_fulfil": "Do realizacji",
-    "quick_filter_label": "Pokaż"
+    "quick_filter_label": "Pokaż",
+    "scan_not_amount": "To był skan, więc kwota się nie zmieniła. Wpisz otrzymaną gotówkę."
   },
   "parked": {
     "title": "Odłożone sprzedaże",

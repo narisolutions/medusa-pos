@@ -543,7 +543,8 @@
     "status_partially_authorized": "Teilweise autorisiert",
     "status_partially_refunded": "Teilweise erstattet",
     "filter_to_fulfil": "Zu erfüllen",
-    "quick_filter_label": "Anzeigen"
+    "quick_filter_label": "Anzeigen",
+    "scan_not_amount": "Das war ein Scan, der Betrag wurde nicht geändert. Geben Sie das erhaltene Bargeld ein."
   },
   "parked": {
     "title": "Geparkte Verkäufe",
