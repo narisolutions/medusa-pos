@@ -7,6 +7,7 @@ import { useChange } from "@/hooks/utils/useChange";
 import { toast } from "sonner";
 import { queryClient, queryKeys } from "@/config/query";
 import { getSdk } from "@/config/medusa";
+import { usePostSaleCash } from "@/hooks/order/usePostSaleCash";
 import { useCashTender } from "@/hooks/order/useCashTender";
 import { useFieldScanGuard } from "@/hooks/barcode/useFieldScanGuard";
 import { playSound } from "@/utils/sounds";
@@ -177,6 +178,7 @@ const usePaymentModal = (
   // attribute them exactly (falls back to the created_at window when absent).
   const registerSessionId = registerOpen ? registerSession?.id : undefined;
   const items = useCartStore((state) => state.items);
+  const { record: recordCash } = usePostSaleCash();
 
   // Get payment method display info
   // The cart's method is reset after a sale; the success screen still names the one used.
@@ -449,6 +451,21 @@ const usePaymentModal = (
           }
         }
 
+        // A sale parked before this shift opened keeps its old date, so the shift doesn't load it.
+        // The money is taken; nothing here may report the sale as failed.
+        if (isCashType) {
+          try {
+            await recordCash(
+              { created_at: preConvert.created_at },
+              "payin",
+              roundCashAmount(preConvert.total),
+              t("register.movement_parked_sale", { id: preConvert.display_id })
+            );
+          } catch (error) {
+            void logger.error(`Parked sale's cash was not logged as a pay-in: ${safeStringify(error)}`);
+          }
+        }
+
         // Step 5: Process fulfillment (errors are non-fatal — shows toast but doesn't throw)
         const delivered = await processFulfillment(finalOrder);
 
@@ -506,6 +523,7 @@ const usePaymentModal = (
       calculations.total,
       processPaymentCollection,
       processFulfillment,
+      recordCash,
       cleanupAfterOrder,
       clearItems,
       resetCashState,

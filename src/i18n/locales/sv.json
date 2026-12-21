@@ -1152,7 +1152,8 @@
       "opened_closed": "Öppnad – stängd",
       "fiscal_z_ref": "Kassaregistrets Z",
       "empty": "Inga stängda sessioner än."
-    }
+    },
+    "movement_parked_sale": "Order #{{id}}: parkerat köp betalt kontant"
   },
   "ui": {
     "numpad_clear": "Rensa",

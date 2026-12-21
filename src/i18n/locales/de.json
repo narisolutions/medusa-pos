@@ -1152,7 +1152,8 @@
       "opened_closed": "Geöffnet – geschlossen",
       "fiscal_z_ref": "Registrierkasse Z",
       "empty": "Noch keine geschlossenen Sitzungen."
-    }
+    },
+    "movement_parked_sale": "Bestellung #{{id}}: geparkter Verkauf bar bezahlt"
   },
   "ui": {
     "numpad_clear": "Löschen",

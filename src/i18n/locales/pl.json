@@ -1152,7 +1152,8 @@
       "opened_closed": "Otwarto – zamknięto",
       "fiscal_z_ref": "Z kasy rejestrującej",
       "empty": "Brak zamkniętych sesji."
-    }
+    },
+    "movement_parked_sale": "Zamówienie #{{id}}: odłożona sprzedaż opłacona gotówką"
   },
   "ui": {
     "numpad_clear": "Wyczyść",
