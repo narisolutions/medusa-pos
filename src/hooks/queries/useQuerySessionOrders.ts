@@ -7,7 +7,7 @@ import { logger, safeStringify } from "@/utils/logger";
 import type { RegisterSession } from "@/types/register";
 
 const CASH_FIELDS =
-  "id,status,total,refunded_total,created_at,metadata,fulfillment_status,payment_collections.payments.provider_id,payment_collections.payments.amount,payment_collections.payments.refunds.amount,payment_collections.payment_sessions.provider_id";
+  "id,status,total,refunded_total,created_at,metadata,fulfillment_status,payment_collections.payments.provider_id,payment_collections.payments.amount,payment_collections.payments.captured_at,payment_collections.created_at,payment_collections.payments.refunds.amount,payment_collections.payment_sessions.provider_id";
 
 // The server filters by date, so a shift downloads its own orders — not the last 1000
 // with every line item (that was ~1.6 MB on a store with 258 orders).

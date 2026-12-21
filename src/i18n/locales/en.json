@@ -1152,7 +1152,8 @@
       "opened_closed": "Opened – closed",
       "fiscal_z_ref": "Cash register Z",
       "empty": "No closed sessions yet."
-    }
+    },
+    "movement_parked_sale": "Order #{{id}}: parked sale paid in cash"
   },
   "ui": {
     "numpad_clear": "Clear",

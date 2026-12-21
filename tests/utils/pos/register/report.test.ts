@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import type { AdminOrder, AdminStore } from "@medusajs/types";
 import type { CashMovement, RegisterSession } from "@/types/register";
-import { computeExpectedCash } from "@/utils/pos/register";
+import { computeExpectedCash, needsSessionMovement, ordersForSession } from "@/utils/pos/register";
 import { buildSessionReport, REPORT_TENDERS } from "@/utils/pos/register/report";
 
 const store = {
@@ -163,5 +163,214 @@ describe("buildSessionReport", () => {
       order([{ provider_id: "pp_manual_pos", amount: 3 }]),
     ];
     expect(buildSessionReport(s, orders, store).cash.expected).toBe(computeExpectedCash(s, orders, store));
+  });
+});
+
+describe("the drawer and the report, from the same orders", () => {
+  const store = {
+    metadata: {
+      pos: {
+        payment_methods: [
+          { id: "pp_cash_pos", label: "Cash", type: "cash", enabled: true },
+          { id: "pp_card_pos", label: "Card", type: "card", enabled: true },
+        ],
+      },
+    },
+  } as unknown as AdminStore;
+
+  const session: RegisterSession = {
+    id: "s_today",
+    status: "open",
+    openedAt: "2026-12-21T06:00:00Z",
+    openingFloat: 100,
+    movements: [],
+  };
+
+  const at = "2026-12-21T09:00:00Z";
+  const pay = (provider_id: string, over: object = {}) => ({ provider_id, amount: 50, captured_at: at, refunds: [], ...over });
+  const collection = (payments: object[], sessions: string[] = []) => ({
+    created_at: at,
+    payments,
+    payment_sessions: sessions.map((provider_id) => ({ provider_id })),
+  });
+  const order = (collections: object[], metadata: object = { register_session_id: "s_today" }, over: object = {}) =>
+    ({ status: "pending", total: 50, created_at: at, metadata, payment_collections: collections, ...over }) as unknown as AdminOrder;
+  const WEB = {};
+
+  /** The shift as both reports see it; they must always agree on the drawer. */
+  const figures = (orders: AdminOrder[], shift = session) => {
+    const own = ordersForSession(orders, shift, store);
+    const report = buildSessionReport(shift, own, store);
+    expect(report.cash.expected).toBe(computeExpectedCash(shift, own, store));
+    const { cash, card } = report.tenders;
+    return {
+      expected: report.cash.expected,
+      sales: report.sales,
+      cash: cash.amount,
+      card: card.amount,
+      unpaid: report.unpaid.amount,
+    };
+  };
+
+  const untouched = { expected: 100, sales: 0, cash: 0, card: 0, unpaid: 0 };
+  const unpaidSale = { expected: 100, sales: 1, cash: 0, card: 0, unpaid: 50 };
+
+  describe("a sale whose payment never went through", () => {
+    it("is unpaid, not cash in the drawer, when the cash was never captured", () => {
+      expect(figures([order([collection([pay("pp_cash_pos", { captured_at: null })])])])).toEqual(unpaidSale);
+    });
+
+    it("is unpaid when only an attempt to pay cash is on record", () => {
+      expect(figures([order([collection([], ["pp_cash_pos"])])])).toEqual(unpaidSale);
+    });
+
+    it("is unpaid even with the rounded cash already stamped on it", () => {
+      const stamped = { register_session_id: "s_today", cash_collected: 50 };
+      expect(figures([order([collection([pay("pp_cash_pos", { captured_at: null })])], stamped)])).toEqual(unpaidSale);
+    });
+
+    it("is a card sale once paid by card, whatever cash stamp the failed attempt left", () => {
+      const stamped = { register_session_id: "s_today", cash_collected: 50 };
+      const failedThenCard = [collection([pay("pp_cash_pos", { captured_at: null }), pay("pp_card_pos")])];
+      expect(figures([order(failedThenCard, stamped)])).toEqual({ expected: 100, sales: 1, cash: 0, card: 50, unpaid: 0 });
+    });
+
+    it("counts once when paid in cash later", () => {
+      const failedThenCash = [collection([pay("pp_cash_pos", { captured_at: null }), pay("pp_cash_pos")])];
+      expect(figures([order(failedThenCash)])).toEqual({ expected: 150, sales: 1, cash: 50, card: 0, unpaid: 0 });
+    });
+
+    it("is not unpaid when there was nothing to pay", () => {
+      expect(figures([order([], undefined, { total: 0 })])).toEqual({ ...untouched, sales: 1 });
+    });
+  });
+
+  describe("cash that did go through", () => {
+    it("counts when Medusa only authorized it and the till finished the sale as paid", () => {
+      const authorized = [collection([pay("pp_cash_pos", { captured_at: null })])];
+      expect(figures([order(authorized, undefined, { status: "completed" })])).toEqual({
+        expected: 150,
+        sales: 1,
+        cash: 50,
+        card: 0,
+        unpaid: 0,
+      });
+    });
+
+    it("is unpaid on a delivered pay-later order, which the backend completes before it is paid", () => {
+      const authorized = [collection([pay("pp_cash_pos", { captured_at: null })])];
+      const payLater = { register_session_id: "s_today", pay_later: true };
+      expect(figures([order(authorized, payLater, { status: "completed" })])).toEqual(unpaidSale);
+    });
+
+    it("does not count a failed attempt on a sale that was finished by card", () => {
+      const failedThenCard = [collection([pay("pp_cash_pos", { captured_at: null }), pay("pp_card_pos")])];
+      expect(figures([order(failedThenCard, undefined, { status: "completed" })])).toEqual({
+        expected: 100,
+        sales: 1,
+        cash: 0,
+        card: 50,
+        unpaid: 0,
+      });
+    });
+
+    it("counts when Medusa filed it under its system provider", () => {
+      expect(figures([order([collection([pay("pp_system_default")], ["pp_cash_pos"])])])).toEqual({
+        expected: 150,
+        sales: 1,
+        cash: 50,
+        card: 0,
+        unpaid: 0,
+      });
+    });
+
+    it("counts the rounded amount once when an edit replaced the first collection", () => {
+      const stamped = { register_session_id: "s_today", cash_collected: 50 };
+      const replaced = [
+        { created_at: "2026-12-21T08:00:00Z", status: "canceled", payments: [] },
+        collection([pay("pp_cash_pos", { amount: 49.98 })]),
+      ];
+      expect(figures([order(replaced, stamped)]).expected).toBe(150);
+    });
+  });
+
+  describe("a card payment Medusa authorized but never captured", () => {
+    const authorized = [collection([pay("pp_card_pos", { captured_at: null })])];
+
+    it("counts when the till finished the sale as paid", () => {
+      expect(figures([order(authorized, undefined, { status: "completed" })])).toEqual({
+        expected: 100,
+        sales: 1,
+        cash: 0,
+        card: 50,
+        unpaid: 0,
+      });
+    });
+
+    it("is unpaid while the sale is still open", () => {
+      expect(figures([order(authorized)])).toEqual(unpaidSale);
+    });
+  });
+
+  describe("cash filed under Medusa's fallback provider, with cash rounding on", () => {
+    const fallback = [collection([pay("pp_system_default", { amount: 49.98 })], ["pp_system_default"])];
+
+    it("counts the rounded cash the till stamped, as nothing else says it was cash", () => {
+      const stamped = { register_session_id: "s_today", cash_collected: 50 };
+      expect(figures([order(fallback, stamped)]).expected).toBe(150);
+    });
+
+    it("counts it on a web order too: only a till stamps cash", () => {
+      expect(figures([order(fallback, { cash_collected: 50 })]).expected).toBe(150);
+      expect(figures([order(fallback, WEB)])).toEqual(untouched);
+    });
+
+    it("does not take a card for cash when the attempt on record names the card", () => {
+      const card = [collection([pay("pp_system_default", { amount: 49.98 })], ["pp_card_pos"])];
+      const stamped = { register_session_id: "s_today", cash_collected: 50 };
+      expect(figures([order(card, stamped)]).expected).toBe(100);
+    });
+
+    // Accepted: the records of these two sales are identical, and lost cash is the likelier one.
+    it("cannot tell a failed cash attempt later paid by card through the same fallback", () => {
+      const stampLeftByFailedCash = { register_session_id: "s_today", cash_collected: 50 };
+      const paidByCard = fallback;
+      expect(figures([order(paidByCard, stampLeftByFailedCash)]).expected).toBe(150);
+    });
+  });
+
+  describe("a web shop's order", () => {
+    it("is not the till's, paid online or not at all", () => {
+      expect(figures([order([collection([pay("pp_flitt_shop")])], WEB)])).toEqual(untouched);
+      expect(figures([order([], WEB)])).toEqual(untouched);
+    });
+
+    it("counts the cash a till took for it", () => {
+      expect(figures([order([collection([pay("pp_cash_pos")])], WEB)])).toEqual({
+        expected: 150,
+        sales: 1,
+        cash: 50,
+        card: 0,
+        unpaid: 0,
+      });
+    });
+
+    it("counts only the till's part when the rest was paid online", () => {
+      const both = [
+        { ...collection([pay("pp_flitt_shop")]), created_at: "2026-12-21T07:00:00Z" },
+        collection([pay("pp_cash_pos", { amount: 8 })]),
+      ];
+      expect(figures([order(both, WEB)])).toEqual({ expected: 108, sales: 1, cash: 8, card: 0, unpaid: 0 });
+    });
+  });
+
+  describe("a sale parked before the shift opened", () => {
+    it("ends where it started when its cash comes in and goes back out in one shift", () => {
+      const parked = { created_at: "2026-12-20T17:00:00Z" };
+      expect(needsSessionMovement(parked, session)).toBe(true);
+      const movement = (type: "payin" | "drop") => ({ id: type, type, amount: 50, reason: "", at });
+      expect(figures([], { ...session, movements: [movement("payin")] }).expected).toBe(150);
+      expect(figures([], { ...session, movements: [movement("payin"), movement("drop")] }).expected).toBe(100);
+    });
   });
 });

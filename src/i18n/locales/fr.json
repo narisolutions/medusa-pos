@@ -1152,7 +1152,8 @@
       "opened_closed": "Ouverture – fermeture",
       "fiscal_z_ref": "Z de la caisse enregistreuse",
       "empty": "Aucune session fermée pour l’instant."
-    }
+    },
+    "movement_parked_sale": "Commande #{{id}} : vente en attente payée en espèces"
   },
   "ui": {
     "numpad_clear": "Effacer",

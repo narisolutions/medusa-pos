@@ -1152,7 +1152,8 @@
       "opened_closed": "Apertura – cierre",
       "fiscal_z_ref": "Z de la caja registradora",
       "empty": "Aún no hay sesiones cerradas."
-    }
+    },
+    "movement_parked_sale": "Pedido #{{id}}: venta aparcada pagada en efectivo"
   },
   "ui": {
     "numpad_clear": "Borrar",

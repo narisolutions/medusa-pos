@@ -48,10 +48,13 @@ figures cannot be rewritten. That catches a discrepancy after the fact; it does 
 Sales are attributed to a session two ways, in priority order:
 
 1. **`register_session_id`** stamped into the order's metadata at checkout — exact.
-2. **Time window** (`created_at >= session.openedAt`) — fallback for orders created
-   before the feature existed, or by another terminal/path that didn't stamp the id.
+2. **Time window** (`created_at >= session.openedAt`) — for orders no till stamped, such as a
+   web shop's. These count only for payments made with one of the store's own payment methods,
+   so cash a till took for a web order is in the drawer's figures and an online payment is not.
 
-The id path is preferred; the time window prevents a hard dependency on the stamp.
+An order **created before** the session opened is not loaded at all. A sale parked earlier keeps
+its creation date when it is paid, so its cash is logged as a pay-in at checkout, and a cash
+refund of it as a drop. Such a sale is not in the report's sales or tender lines.
 
 ### "Never assume an open drawer"
 
