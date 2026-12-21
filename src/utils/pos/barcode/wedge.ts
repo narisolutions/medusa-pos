@@ -17,6 +17,9 @@ const isScannerBurst = (keyTimes: number[], enterAt: number): boolean => {
   return true;
 };
 
+/** Keys a scanner presses only to type capital letters; they are not part of the code. */
+const isCapitalsKey = (key: string): boolean => key === "Shift" || key === "CapsLock";
+
 /**
  * Follows the keys of one typed field. When Enter ends a scan it returns the field's value
  * from before the scan; for everything else, null.
@@ -25,8 +28,7 @@ const trackFieldKeys = () => {
   let keyTimes: number[] = [];
   let before = "";
   return (key: string, at: number, value: string): string | null => {
-    // Scanners hold Shift for capital letters.
-    if (key === "Shift") return null;
+    if (isCapitalsKey(key)) return null;
     if (key.length === 1) {
       if (keyTimes.length === 0 || at - keyTimes[keyTimes.length - 1] > SCAN_MAX_GAP_MS) {
         keyTimes = [];
@@ -50,4 +52,4 @@ const isEditableTarget = (target: EventTarget | null): boolean => {
   );
 };
 
-export { SCAN_MAX_GAP_MS, SCAN_MIN_LENGTH, isScannerBurst, trackFieldKeys, isEditableTarget };
+export { SCAN_MAX_GAP_MS, SCAN_MIN_LENGTH, isCapitalsKey, isScannerBurst, trackFieldKeys, isEditableTarget };
