@@ -188,9 +188,10 @@ export const useRefund = (
     setStep("confirm");
   });
 
-  const refreshOrder = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: queryKeys.orders.detail(order.id) });
+  /** Resolves once the order page has the new data, or the read failed. */
+  const refreshOrder = useCallback((): Promise<void> => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
+    return queryClient.invalidateQueries({ queryKey: queryKeys.orders.detail(order.id) });
   }, [queryClient, order.id]);
 
   const handleClose = useCallback(() => {
@@ -280,11 +281,13 @@ export const useRefund = (
         if (attempt.done.length === 0) attempt = null;
         else if (isOutdatedRef.current) {
           // The order on screen may not show this money yet, so nothing is sent on top of it.
-          refreshOrder();
+          const reloaded = refreshOrder();
           await logCashOrSay(attempt);
           const isWholeSettlement =
             isLocked && attempt.lockedAmount === lockedAmount && attempt.done.length === attempt.parts.length;
           if (isWholeSettlement) onRefunded?.(attempt.amount, methodsOf(attempt.parts));
+          // The message sends the cashier to the order, so it must already show this refund.
+          await reloaded;
           toast.warning(t("orders.refund_earlier_made", { amount: formatPrice(sumOf(attempt.done), currency) }));
           onClose();
           return;
@@ -316,14 +319,14 @@ export const useRefund = (
         attempt.done.push(part);
       }
 
-      refreshOrder();
+      void refreshOrder();
       await logCashOrSay(attempt);
 
       onRefunded?.(attempt.amount, methodsOf(attempt.parts));
       toast.success(t("orders.refund_success", { amount: formatPrice(attempt.amount, currency) }));
       onClose();
     } catch (error) {
-      refreshOrder();
+      void refreshOrder();
       // A split refund can fail after its first part: that money has left, so it is
       // recorded and the cashier is told, rather than reported as nothing happened.
       if (attempt && attempt.done.length > 0) {

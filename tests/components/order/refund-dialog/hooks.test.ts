@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { QueryObserver } from "@tanstack/react-query";
 import type { AdminOrder } from "@medusajs/types";
 import { useRefund } from "@/components/order/refund-dialog/hooks";
+import { queryClient, queryKeys } from "@/config/query";
 import { runHook } from "../../../run-hook";
 
 type Refund = { id: string; amount: number };
@@ -19,7 +21,7 @@ const till = vi.hoisted(() => ({
 vi.mock("sonner", () => ({ toast: till.toast }));
 vi.mock("@tanstack/react-query", async (original) => ({
   ...(await original<typeof import("@tanstack/react-query")>()),
-  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+  useQueryClient: () => queryClient,
 }));
 // The real form ignores what is typed until it is on a page.
 vi.mock("react-hook-form", () => ({
@@ -240,6 +242,33 @@ describe("an unconfirmed refund whose choices were changed since", () => {
 
     expect(refunded()).toEqual([30]);
     expect(till.recordCash).toHaveBeenCalledExactlyOnceWith(expect.anything(), "drop", 30, expect.any(String));
+    expectOnlyReported(30);
+  });
+
+  it("is on the order page by the time the cashier is told to check the order", async () => {
+    let onPage: number[] = [];
+    const page = new QueryObserver<number[]>(queryClient, {
+      queryKey: queryKeys.orders.detail("order_1"),
+      queryFn: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return refunded();
+      },
+    });
+    const leavePage = page.subscribe(({ data }) => void (onPage = data ?? []));
+    await page.refetch();
+
+    loseReply(() => (server.readsFail = true));
+    const { handleConfirm, setAmount } = openDialog(30);
+    await handleConfirm();
+    server.readsFail = false;
+    setAmount("20");
+    let whenTold: number[] | undefined;
+    till.toast.warning.mockImplementationOnce(() => void (whenTold = onPage));
+    await handleConfirm();
+    leavePage();
+    queryClient.clear();
+
+    expect(whenTold).toEqual([30]);
     expectOnlyReported(30);
   });
 
