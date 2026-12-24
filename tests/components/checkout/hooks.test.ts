@@ -14,6 +14,7 @@ const draftOrder = vi.hoisted(() => ({
   update: vi.fn(),
   confirmEdit: vi.fn(),
 }));
+const retrieveOrder = vi.hoisted(() => vi.fn());
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
 
 vi.mock("sonner", () => ({ toast }));
@@ -24,7 +25,7 @@ vi.mock("@/utils/logger", () => ({
 vi.mock("@/utils/storage", () => ({
   default: { getItem: vi.fn(async () => undefined), setItem: vi.fn(async () => {}), removeItem: vi.fn(async () => {}) },
 }));
-vi.mock("@/config/medusa", () => ({ getSdk: () => ({ admin: { draftOrder, order: { listChanges: async () => ({ order_changes: [] }) } } }) }));
+vi.mock("@/config/medusa", () => ({ getSdk: () => ({ admin: { draftOrder, order: { listChanges: async () => ({ order_changes: [] }), retrieve: retrieveOrder } } }) }));
 vi.mock("react-router-dom", () => ({ useNavigate: () => vi.fn() }));
 vi.mock("@tanstack/react-query", async (original) => ({
   ...(await original<typeof import("@tanstack/react-query")>()),
@@ -61,6 +62,7 @@ beforeEach(() => {
   for (const call of Object.values(draftOrder)) call.mockReset().mockResolvedValue({});
   draftOrder.create.mockResolvedValue({ draft_order: { id: "draft_1" } });
   draftOrder.retrieve.mockResolvedValue({ draft_order: { id: "draft_1", items: [], metadata: {} } });
+  retrieveOrder.mockReset().mockResolvedValue({ order: { id: "draft_old", status: "draft" } });
   cart().releaseDraftOrder();
   checkout().handleCloseModal();
 });
@@ -102,6 +104,17 @@ describe("clearing a sale that has a draft", () => {
 
     expect(cart().items).toEqual([]);
     expect(toast.error).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears without an error when the sale is already saved as an order, so there is no draft left", async () => {
+    draftOrder.delete.mockRejectedValue(Object.assign(new Error("One or more orders are not draft"), { status: 500 }));
+    retrieveOrder.mockResolvedValue({ order: { id: "draft_old", display_id: 12, status: "pending" } });
+    cart().adoptDraftOrder({ draftOrderId: "draft_old", items: [line("old")], metadata: {} });
+
+    await checkout().handleClearItems();
+
+    expect(cart().items).toEqual([]);
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });
 
