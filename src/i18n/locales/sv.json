@@ -424,6 +424,7 @@
     "failed_to_create_fulfillment": "Det gick inte att skapa leveranshanteringen: {{error}}",
     "record_payment": "Registrera betalning",
     "record_payment_success": "Betalningen har registrerats",
+    "record_payment_success_earlier": "Den tidigare betalningen registrerades: {{method}}",
     "record_payment_failed": "Det gick inte att registrera betalningen",
     "record_payment_unconfirmed": "Servern svarade inte, så det är oklart om betalningen registrerades. Tryck igen: kassan kontrollerar först och registrerar den inte två gånger.",
     "refund": "Återbetala",

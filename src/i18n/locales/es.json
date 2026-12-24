@@ -424,6 +424,7 @@
     "failed_to_create_fulfillment": "Error al crear el cumplimiento: {{error}}",
     "record_payment": "Registrar pago",
     "record_payment_success": "Pago registrado correctamente",
+    "record_payment_success_earlier": "Se registró el pago anterior: {{method}}",
     "record_payment_failed": "No se pudo registrar el pago",
     "record_payment_unconfirmed": "El servidor no respondió, así que no se sabe si el pago quedó registrado. Toque de nuevo: la caja lo comprueba primero y no lo registrará dos veces.",
     "refund": "Reembolsar",

@@ -14,7 +14,7 @@ import { usePostSaleCash } from "@/hooks/order/usePostSaleCash";
 import { settleOutstanding } from "@/utils/pos/order-processing";
 import { toNumber } from "@/utils/pos/pricing";
 import { getMethodType, getPaymentMethods } from "@/utils/settings/store/metadata";
-import { getOrderChosenProviderId } from "@/utils/pos/payment";
+import { getOrderChosenProviderId, getPaymentMethodLabel } from "@/utils/pos/payment";
 import { formatPrice, handleErrorToast, isUnanswered, printerIssueStaffHintToast } from "@/utils/helpers";
 import { getCashRounding, roundCashAmount } from "@/utils/settings/preferences";
 import { logger, safeStringify } from "@/utils/logger";
@@ -24,6 +24,7 @@ import { ORDER_DETAIL_FIELDS } from "@/hooks/queries/useQueryOrder";
 /** What the cashier confirmed, kept while the server hasn't said whether it was paid. */
 type PaymentAttempt = {
   orderId: string;
+  providerId: string;
   isTopUp: boolean;
   isCash: boolean;
   cashDue: number;
@@ -117,6 +118,7 @@ export const useRecordPayment = (order: AdminOrder, onClose?: () => void) => {
       // Read now: the dialog closes when the payment is through.
       let attempt: PaymentAttempt = {
         orderId: order.id,
+        providerId: selectedMethod,
         isTopUp,
         isCash: isCashSelected,
         cashDue,
@@ -188,7 +190,12 @@ export const useRecordPayment = (order: AdminOrder, onClose?: () => void) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.orders.detail(order.id) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
 
-      toast.success(t("orders.record_payment_success"), {
+      // Another method may be selected by now than the one that was recorded.
+      const message =
+        attempt === unanswered
+          ? t("orders.record_payment_success_earlier", { method: getPaymentMethodLabel(store, attempt.providerId) })
+          : t("orders.record_payment_success");
+      toast.success(message, {
         ...(isCash && changeDue > 0
           ? { description: `${t("checkout.change_due")}: ${formatPrice(changeDue, currency || "")}` }
           : {}),
@@ -216,7 +223,7 @@ export const useRecordPayment = (order: AdminOrder, onClose?: () => void) => {
       submissionRef.current = false;
       setIsProcessing(false);
     }
-  }, [selectedMethod, order, isTopUp, isCashBlocked, recordCash, openDrawer, processPaymentCollection, printOrderReceipt, getDefaultPrinter, queryClient, onClose, t, isCashSelected, cashDue, cashRoundingActive, currency, tender.canProcessPayment, tender.change, tender.customerPaid]);
+  }, [store, selectedMethod, order, isTopUp, isCashBlocked, recordCash, openDrawer, processPaymentCollection, printOrderReceipt, getDefaultPrinter, queryClient, onClose, t, isCashSelected, cashDue, cashRoundingActive, currency, tender.canProcessPayment, tender.change, tender.customerPaid]);
 
   return {
     methods,

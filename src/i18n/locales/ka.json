@@ -424,6 +424,7 @@
     "failed_to_create_fulfillment": "შეკვეთა ვერ გამზადდა: {{error}}",
     "record_payment": "გადახდის დაფიქსირება",
     "record_payment_success": "გადახდა წარმატებით დაფიქსირდა",
+    "record_payment_success_earlier": "წინა გადახდა დაფიქსირდა: {{method}}",
     "record_payment_failed": "გადახდის დაფიქსირება ვერ მოხერხდა",
     "record_payment_unconfirmed": "სერვერმა არ უპასუხა, ამიტომ უცნობია, დაფიქსირდა თუ არა გადახდა. დააჭირეთ ხელახლა — ჯერ შემოწმდება და გადახდა ორჯერ არ დაფიქსირდება.",
     "refund": "დაბრუნება",

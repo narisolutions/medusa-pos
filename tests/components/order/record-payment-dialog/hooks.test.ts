@@ -140,7 +140,8 @@ describe("a payment whose answer from the server is lost", () => {
     await handleConfirm();
     expect(till.processPaymentCollection).toHaveBeenCalledTimes(1);
     expect(till.recordCash).toHaveBeenCalledExactlyOnceWith(order, "payin", 20, expect.any(String));
-    expect(till.toast.success).toHaveBeenCalledTimes(1);
+    // The method on screen may be another one by now.
+    expect(till.toast.success).toHaveBeenCalledExactlyOnceWith("The earlier payment was recorded: Till", expect.anything());
   });
 
   it("logs no cash when the order is still unpaid", async () => {
