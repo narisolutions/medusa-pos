@@ -31,6 +31,16 @@ The next save cancels the open edit, starts a new one and sends what the cart ha
 old edit can't be cancelled, nothing is written and the cashier tries again. Adding to the
 old edit instead would double its lines.
 
+### The sale became an order, but the answer was lost
+
+Converting a sale can succeed on the server while the till gets a timeout. The order keeps
+the sale's id, so the till looks it up before anything else:
+
+- **This till started the conversion and the order is unpaid** — carry on with that order.
+- **Anything else** (another till saved it, it is already paid, or the app was restarted) —
+  take no money and name the order.
+- **The order can't be looked up** — keep the sale; the next tap looks again.
+
 ## Restarts and crashes
 
 ### The app dies mid-park

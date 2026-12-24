@@ -154,6 +154,7 @@
     "customer_removed_from_order": "Kunde aus der Bestellung entfernt",
     "customer_attached_to_order": "Kunde {{email}} der Bestellung zugeordnet",
     "order_saved_unpaid": "Bestellung #{{displayId}} als unbezahlt gespeichert — Zahlung über Bestellungen erfassen.",
+    "sale_already_saved": "Dieser Verkauf ist bereits als Bestellung #{{displayId}} gespeichert. Warenkorb leeren und unter Bestellungen fortfahren.",
     "customer_create_button": "Neuer Kunde",
     "customer_create_title": "Kunden erstellen",
     "customer_create_submit_button": "Erstellen",

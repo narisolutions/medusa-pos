@@ -120,3 +120,10 @@ describe("saving a cart again after a save that failed midway", () => {
     expect(cart().isSynced).toBe(false);
   });
 });
+
+it("names the order when the sale was already saved as one, and starts no second sale", async () => {
+  server.isOrder = true;
+  await expect(save()).rejects.toThrow("#12");
+  expect(admin.draftOrder.create).not.toHaveBeenCalled();
+  expect(cart()).toMatchObject({ draftOrderId: "draft_1", isSynced: false });
+});
