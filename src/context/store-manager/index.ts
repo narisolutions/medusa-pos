@@ -1,10 +1,14 @@
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
-import { StoreConfig } from "@/types/utils";
+import type { CartItem, StoreConfig } from "@/types/utils";
 import storage from "@/utils/storage";
 import { resetOnBackendChange } from "@/utils/reset";
+import type { RegisterSession } from "@/types/register";
 
 type StoredStore = { id: string; name: string; logo?: string };
+
+/** Asks the cashier whether this till's shift data and cart may be deleted. */
+type ConfirmDataLoss = () => Promise<boolean>;
 
 interface StoreManagerState {
   stores: StoreConfig[];
@@ -12,13 +16,39 @@ interface StoreManagerState {
   isHydrated: boolean;
   activeStore: StoreConfig | null;
   loadStores: () => Promise<void>;
-  addStore: (data: { backendUrl: string }) => Promise<void>;
-  updateStore: (id: string, data: { backendUrl: string }) => Promise<void>;
-  deleteStore: (id: string) => Promise<void>;
-  setActiveStore: (id: string) => Promise<void>;
+  // These four resolve false when the cashier declined and nothing was changed.
+  addStore: (data: { backendUrl: string }, confirmLoss: ConfirmDataLoss) => Promise<boolean>;
+  updateStore: (id: string, data: { backendUrl: string }, confirmLoss: ConfirmDataLoss) => Promise<boolean>;
+  deleteStore: (id: string, confirmLoss: ConfirmDataLoss) => Promise<boolean>;
+  setActiveStore: (id: string, confirmLoss: ConfirmDataLoss) => Promise<boolean>;
   updateActiveLogo: (logo: string | undefined) => Promise<void>;
   updateActiveName: (name: string) => Promise<void>;
 }
+
+/** The server the data on this till belongs to, also when no store is active ("Switch store" at boot). */
+async function currentServer(activeStore: StoreConfig | null): Promise<string | undefined> {
+  if (activeStore) return activeStore.backendUrl;
+  return invoke<{ backend_url: string }>("load_config").then(
+    (config) => config.backend_url,
+    () => undefined
+  );
+}
+
+/** An open register, stored Z reports or a cart with items: all deleted with the old server. */
+async function hasDataToLose(): Promise<boolean> {
+  try {
+    const open = await storage.getItemOrThrow<RegisterSession>("register_session");
+    const closed = await storage.getItemOrThrow<RegisterSession[]>("closed_register_sessions");
+    const cart = await storage.getItemOrThrow<{ items?: CartItem[] }>("cart");
+    return open?.status === "open" || !!closed?.length || !!cart?.items?.length;
+  } catch {
+    // Unreadable is not the same as empty.
+    return true;
+  }
+}
+
+const mayReset = async (confirmLoss: ConfirmDataLoss): Promise<boolean> =>
+  !(await hasDataToLose()) || (await confirmLoss());
 
 function createStoreManagerStore() {
   return create<StoreManagerState>((set, get) => ({
@@ -69,8 +99,10 @@ function createStoreManagerStore() {
       }
     },
 
-    addStore: async (data) => {
-      const current = get().activeStore;
+    addStore: async (data, confirmLoss) => {
+      const serverChanged = (await currentServer(get().activeStore)) !== data.backendUrl;
+      if (serverChanged && !(await mayReset(confirmLoss))) return false;
+
       const id = crypto.randomUUID();
       const storedStores: StoredStore[] = [
         ...get().stores.map((s) => ({ id: s.id, name: s.name, logo: s.logo })),
@@ -85,14 +117,13 @@ function createStoreManagerStore() {
       const newStore: StoreConfig = { id, name: data.backendUrl, backendUrl: data.backendUrl };
       set({ stores: [...get().stores, newStore], activeStoreId: id, activeStore: newStore });
 
-      if (current?.backendUrl !== data.backendUrl) {
-        await resetOnBackendChange();
-      }
+      if (serverChanged) await resetOnBackendChange();
       const { initializeSdk } = await import("@/config/medusa");
       await initializeSdk();
+      return true;
     },
 
-    updateStore: async (id, data) => {
+    updateStore: async (id, data, confirmLoss) => {
       const existing = get().stores.find((s) => s.id === id);
       const urlChanged = existing?.backendUrl !== data.backendUrl;
       const updated: StoreConfig = {
@@ -104,6 +135,7 @@ function createStoreManagerStore() {
       const stores = get().stores.map((s) => (s.id === id ? updated : s));
 
       const isActive = get().activeStoreId === id;
+      if (isActive && urlChanged && !(await mayReset(confirmLoss))) return false;
 
       await invoke("save_store_url", { storeId: id, backendUrl: data.backendUrl });
 
@@ -121,12 +153,15 @@ function createStoreManagerStore() {
 
       const activeStore = isActive ? updated : get().activeStore;
       set({ stores, activeStore });
+      return true;
     },
 
-    deleteStore: async (id) => {
+    deleteStore: async (id, confirmLoss) => {
       const stores = get().stores.filter((s) => s.id !== id);
       const wasActive = get().activeStoreId === id;
-      const deletedUrl = get().activeStore?.backendUrl;
+      const next = stores[0] ?? null;
+      const serverChanged = wasActive && next?.backendUrl !== get().activeStore?.backendUrl;
+      if (serverChanged && !(await mayReset(confirmLoss))) return false;
 
       await invoke("delete_store_url", { storeId: id });
       await storage.setItem<StoredStore[]>(
@@ -135,14 +170,13 @@ function createStoreManagerStore() {
       );
 
       if (wasActive) {
-        const next = stores[0] ?? null;
         const nextId = next?.id ?? null;
 
         if (next && nextId) {
           await storage.setItem("active_store_id", nextId);
           await invoke("set_active_backend", { storeId: nextId });
           // Without this the app keeps talking to the deleted store's server.
-          if (next.backendUrl !== deletedUrl) await resetOnBackendChange();
+          if (serverChanged) await resetOnBackendChange();
           const { initializeSdk } = await import("@/config/medusa");
           await initializeSdk();
         } else {
@@ -155,6 +189,7 @@ function createStoreManagerStore() {
       } else {
         set({ stores });
       }
+      return true;
     },
 
     updateActiveName: async (name) => {
@@ -187,20 +222,22 @@ function createStoreManagerStore() {
       set({ activeStore: updated, stores: updatedStores });
     },
 
-    setActiveStore: async (id) => {
+    setActiveStore: async (id, confirmLoss) => {
       const store = get().stores.find((s) => s.id === id);
-      if (!store) return;
+      if (!store) return false;
 
-      const current = get().activeStore;
-      if (current?.backendUrl !== store.backendUrl) {
+      if ((await currentServer(get().activeStore)) !== store.backendUrl) {
+        if (!(await mayReset(confirmLoss))) return false;
         await invoke("set_active_backend", { storeId: id });
         await resetOnBackendChange();
-        const { initializeSdk } = await import("@/config/medusa");
-        await initializeSdk();
       }
+      // Also for the same server: after "Switch store" at boot nothing has connected yet.
+      const { initializeSdk } = await import("@/config/medusa");
+      await initializeSdk();
 
       await storage.setItem("active_store_id", id);
       set({ activeStoreId: id, activeStore: store });
+      return true;
     },
   }));
 }

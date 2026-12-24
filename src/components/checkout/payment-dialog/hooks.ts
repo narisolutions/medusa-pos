@@ -1,5 +1,5 @@
 import { ORDER_DETAIL_FIELDS } from "@/hooks/queries/useQueryOrder";
-import { metadataUpdate } from "@/utils/pos/draft-order/sync";
+import { findUnfinishedOrder, saveSaleAsOrder } from "@/utils/pos/draft-order/convert";
 import { logger, safeStringify } from "@/utils/logger";
 import { t } from "@/i18n";
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
@@ -29,28 +29,9 @@ import { CreditCard, Banknote, ArrowLeftRight, Landmark } from "lucide-react";
 import {
   cashDrawerIssueStaffHintToast,
   handleErrorToast,
+  isNotFoundError,
   printerIssueStaffHintToast,
 } from "@/utils/helpers";
-
-// UI-only keys that must not outlive the draft (sent as "" via metadataUpdate: Medusa merges
-// metadata, so a key merely left out survives). payment_method is the cashier's
-// selection for resuming a parked sale; the provider that actually settles the order
-// is recorded on the payment session, so it has no place in order history.
-const DRAFT_ONLY_METADATA_KEYS = ["payment_method"] as const;
-
-const stripDraftOnlyKeys = (
-  metadata: Record<string, unknown>
-): { metadata: Record<string, unknown>; stripped: boolean } => {
-  const cleaned = { ...metadata };
-  let stripped = false;
-  for (const key of DRAFT_ONLY_METADATA_KEYS) {
-    if (key in cleaned) {
-      delete cleaned[key];
-      stripped = true;
-    }
-  }
-  return { metadata: cleaned, stripped };
-};
 
 const iconByType = {
   cash: Banknote,
@@ -72,6 +53,10 @@ const usePaymentMethodDisplay = (selectedPaymentMethod?: PaymentMethod) => {
   }, [store, selectedPaymentMethod]);
 };
 
+const DRAFT_FIELDS =
+  // display_id, currency, customer and metadata: the receipt preview prints them.
+  "display_id,*items,*summary,*region,*sales_channel,*customer,subtotal,discount_total,tax_total,total,currency_code,email,metadata";
+
 const useDraftOrderState = (draftOrderId?: string | null, isOpen?: boolean) => {
   const [draftOrder, setDraftOrder] = useState<AdminDraftOrder | null>(null);
   // Monotonic sequence so a late-resolving fetch can't overwrite a newer result
@@ -89,19 +74,25 @@ const useDraftOrderState = (draftOrderId?: string | null, isOpen?: boolean) => {
       const sdk = getSdk();
       const { draft_order } = await sdk.admin.draftOrder.retrieve(
         draftOrderId,
-        {
-          fields:
-            // display_id, currency, customer and metadata: the receipt preview prints them.
-            "display_id,*items,*summary,*region,*sales_channel,*customer,subtotal,discount_total,tax_total,total,currency_code,email,metadata",
-        }
+        { fields: DRAFT_FIELDS }
       );
 
       if (seq === fetchSeqRef.current) setDraftOrder(draft_order);
       return draft_order;
     } catch (error) {
       void logger.error(`Failed to fetch draft order: ${safeStringify(error)}`);
-      if (seq === fetchSeqRef.current) setDraftOrder(null);
-      return null;
+      let saved: AdminDraftOrder | null = null;
+      if (isNotFoundError(error)) {
+        try {
+          // Already an order, by a try whose answer was lost: it is paid from here all the same.
+          const order = await findUnfinishedOrder(draftOrderId, `${DRAFT_FIELDS},status,payment_status`);
+          saved = order as unknown as AdminDraftOrder | null;
+        } catch (alreadySaved) {
+          if (seq === fetchSeqRef.current) handleErrorToast(alreadySaved);
+        }
+      }
+      if (seq === fetchSeqRef.current) setDraftOrder(saved);
+      return saved;
     }
   }, [draftOrderId]);
 
@@ -326,6 +317,22 @@ const usePaymentModal = (
     ]
   );
 
+  /** The sale is an order but not paid: frees the till and says where to take the payment. */
+  const leaveUnpaid = useCallback(
+    (displayId: number | undefined, total: number) => {
+      clearItems();
+      setDraftOrderId(null);
+      resetCashState();
+      setPaymentMethod(undefined);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.draftOrders.all });
+      playSound("error");
+      showDisplayFailure(total);
+      toast.warning(t("checkout.order_saved_unpaid", { displayId }));
+    },
+    [clearItems, setDraftOrderId, resetCashState, setPaymentMethod]
+  );
+
   // Main payment processing flow
   const handleProcessPayment =
     useCallback(async (): Promise<AdminOrder | null> => {
@@ -373,21 +380,9 @@ const usePaymentModal = (
         if (registerSessionId) {
           metadataPatch.register_session_id = registerSessionId;
         }
-        // Runs even with an empty patch: the draft carries UI-only keys that must be
-        // removed before conversion copies its metadata onto the order.
-        const { draft_order: preConvert } =
-          await sdk.admin.draftOrder.retrieve(draftOrderId!);
-        const { metadata: cleanedMetadata, stripped } = stripDraftOnlyKeys(
-          (preConvert.metadata || {}) as Record<string, unknown>
-        );
-        if (stripped || Object.keys(metadataPatch).length > 0) {
-          await sdk.admin.draftOrder.update(draftOrderId!, {
-            metadata: metadataUpdate(preConvert.metadata, { ...cleanedMetadata, ...metadataPatch }),
-          });
-        }
 
         // Step 2: Convert draft → order
-        const { order: convertedOrder } = await sdk.admin.draftOrder.convertToOrder(draftOrderId!);
+        const { sale: preConvert, order: convertedOrder } = await saveSaleAsOrder(draftOrderId, metadataPatch);
 
         // CRITICAL: draft is now consumed. Clear the ID immediately so that no
         // subsequent error path can leave a stale draft order ID in state.
@@ -395,10 +390,17 @@ const usePaymentModal = (
         orderConversionDone = true;
 
         // Step 3: Fetch full order with expanded payment/fulfillment fields
-        const { order } = await sdk.admin.order.retrieve(convertedOrder.id, {
-          fields:
-            "display_id,*payment_collections,*payment_collections.payments,*summary,*fulfillments,*items,*customer,*sales_channel,*shipping_methods,currency_code",
-        });
+        let order: AdminOrder;
+        try {
+          ({ order } = await sdk.admin.order.retrieve(convertedOrder.id, {
+            fields:
+              "display_id,*payment_collections,*payment_collections.payments,*summary,*fulfillments,*items,*customer,*sales_channel,*shipping_methods,currency_code",
+          }));
+        } catch (readError) {
+          void logger.error(`Order could not be read after converting: ${safeStringify(readError)}`);
+          leaveUnpaid(preConvert.display_id, calculations.total);
+          return convertedOrder;
+        }
 
         // Step 4: Process payment collection
         let finalOrder = order;
@@ -436,17 +438,7 @@ const usePaymentModal = (
             // Record Payment flow. Clear the cart since a real order now exists
             // (re-ringing would create a duplicate). Skip fulfillment/complete
             // so the order stays not_fulfilled until it is paid.
-            clearItems();
-            setDraftOrderId(null);
-            resetCashState();
-            setPaymentMethod(undefined);
-            void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
-            void queryClient.invalidateQueries({ queryKey: queryKeys.draftOrders.all });
-            playSound("error");
-            showDisplayFailure(calculations.total);
-            toast.warning(
-              t("checkout.order_saved_unpaid", { displayId: order.display_id })
-            );
+            leaveUnpaid(order.display_id, calculations.total);
             return order;
           }
         }
@@ -524,9 +516,7 @@ const usePaymentModal = (
       processFulfillment,
       recordCash,
       cleanupAfterOrder,
-      clearItems,
-      resetCashState,
-      setPaymentMethod,
+      leaveUnpaid,
       setDraftOrderId,
       registerSessionId,
       onClose,
@@ -556,32 +546,24 @@ const usePaymentModal = (
         const sdk = getSdk();
 
         // Step 1: Flag the draft as pay-later so the order, receipt and orders
-        // list can detect it. Mirrors the cash_paid metadata patch above.
-        const { draft_order } =
-          await sdk.admin.draftOrder.retrieve(draftOrderId);
-        const currentMetadata = (draft_order.metadata || {}) as Record<
-          string,
-          unknown
-        >;
-        await sdk.admin.draftOrder.update(draftOrderId, {
-          metadata: metadataUpdate(currentMetadata, {
-            ...stripDraftOnlyKeys(currentMetadata).metadata,
-            pay_later: true,
-            ...(selectedPaymentMethod ? { pay_later_method: selectedPaymentMethod } : {}),
-            ...(registerSessionId ? { register_session_id: registerSessionId } : {}),
-          }),
+        // list can detect it. Step 2: convert draft → order, then clear the id immediately.
+        const { sale, order: convertedOrder } = await saveSaleAsOrder(draftOrderId, {
+          pay_later: true,
+          ...(selectedPaymentMethod ? { pay_later_method: selectedPaymentMethod } : {}),
+          ...(registerSessionId ? { register_session_id: registerSessionId } : {}),
         });
-
-        // Step 2: Convert draft → order, then clear the id immediately.
-        const { order: convertedOrder } =
-          await sdk.admin.draftOrder.convertToOrder(draftOrderId);
         setDraftOrderId(null);
         orderConversionDone = true;
 
         // Step 3: Fetch full order — the "amount due" receipt prints from it, totals included.
-        const { order } = await sdk.admin.order.retrieve(convertedOrder.id, {
-          fields: ORDER_DETAIL_FIELDS,
-        });
+        let order: AdminOrder;
+        try {
+          ({ order } = await sdk.admin.order.retrieve(convertedOrder.id, { fields: ORDER_DETAIL_FIELDS }));
+        } catch (readError) {
+          void logger.error(`Order could not be read after converting: ${safeStringify(readError)}`);
+          leaveUnpaid(sale.display_id, calculations.total);
+          return convertedOrder;
+        }
 
         // Step 4: Deliver now (decrements inventory). Skip payment capture and
         // order.complete; do NOT cancel on any failure.
@@ -623,6 +605,7 @@ const usePaymentModal = (
       calculations.total,
       processFulfillment,
       cleanupAfterOrder,
+      leaveUnpaid,
       setDraftOrderId,
       registerSessionId,
       onClose,

@@ -5,7 +5,7 @@ import type { CartItem } from "@/types/utils";
 const sdk = vi.hoisted(() => ({
   admin: {
     order: { listChanges: vi.fn() },
-    draftOrder: { beginEdit: vi.fn() },
+    draftOrder: { beginEdit: vi.fn(), cancelEdit: vi.fn() },
     customer: { list: vi.fn(), create: vi.fn() },
   },
 }));
@@ -39,6 +39,19 @@ describe("diffDraftItems", () => {
     expect(diff.add.map((i) => i.variant_id)).toEqual(["v_c"]);
     expect(diff.remove).toEqual(["li_b"]);
     expect(diff.update).toEqual([]);
+  });
+
+  it("removes a second line of a product the cart has once", () => {
+    const diff = diffDraftItems([line("li_1", "v_a", 1), line("li_2", "v_a", 1)], [item("v_a", 1)]);
+    expect(diff).toEqual({ add: [], update: [], remove: ["li_2"] });
+  });
+
+  it("keeps two lines of a product the cart also has twice", () => {
+    const diff = diffDraftItems(
+      [line("li_1", "v_a", 1), line("li_2", "v_a", 2)],
+      [item("v_a", 1), item("v_a", 2)]
+    );
+    expect(diff).toEqual({ add: [], update: [], remove: [] });
   });
 
   it("updates a line whose quantity, price or metadata moved", () => {
@@ -100,10 +113,19 @@ describe("beginEditIfNeeded", () => {
     expect(sdk.admin.draftOrder.beginEdit).toHaveBeenCalledWith("draft_1");
   });
 
-  it("reuses a pending edit", async () => {
-    sdk.admin.order.listChanges.mockResolvedValue({ order_changes: [{ status: "pending" }] });
+  it.each(["pending", "requested"])("cancels a %s edit left by a failed save, then opens its own", async (status) => {
+    sdk.admin.order.listChanges.mockResolvedValue({ order_changes: [{ status }] });
     await beginEditIfNeeded("draft_1");
-    expect(sdk.admin.draftOrder.beginEdit).not.toHaveBeenCalled();
+    expect(sdk.admin.draftOrder.cancelEdit).toHaveBeenCalledExactlyOnceWith("draft_1");
+    expect(sdk.admin.draftOrder.beginEdit).toHaveBeenCalledExactlyOnceWith("draft_1");
+    expect(sdk.admin.draftOrder.cancelEdit.mock.invocationCallOrder[0]).toBeLessThan(
+      sdk.admin.draftOrder.beginEdit.mock.invocationCallOrder[0]
+    );
+  });
+
+  it("fails when the edit could not be opened, so nothing is written to an old one", async () => {
+    sdk.admin.order.listChanges.mockRejectedValue(new Error("Request timed out after 15s"));
+    await expect(beginEditIfNeeded("draft_1")).rejects.toThrow("timed out");
   });
 });
 

@@ -1,5 +1,6 @@
 import { AdminOrder } from "@medusajs/types";
 import { getSdk } from "@/config/medusa";
+import { isUnanswered } from "@/utils/helpers";
 import { logger, safeStringify } from "@/utils/logger";
 import storage from "@/utils/storage";
 import { toNumber } from "@/utils/pos/pricing";
@@ -85,6 +86,8 @@ async function settleCollection(
       provider_id: providerId,
     });
   } catch (markPaidError) {
+    // It may well be paid, so the caller looks before anything is sent again.
+    if (isUnanswered(markPaidError)) throw markPaidError;
     void logger.error(
       `markAsPaid with provider_id failed; retrying with system default: ${safeStringify(markPaidError)}`
     );
