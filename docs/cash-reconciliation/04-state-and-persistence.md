@@ -39,7 +39,8 @@ State is held in a **React context** (`RegisterProvider` / `useRegister`) — de
 - **Logout preserves** both keys — a shift survives a cashier logging out and another
   logging in on the same terminal.
 - **Backend URL change wipes** both keys — pointing the terminal at a different backend
-  is a clean-slate operation.
+  is a clean-slate operation. The cashier confirms it first when a session is open or Z
+  reports are stored.
 - **Missing / corrupt storage** is treated as "no open register" → the safe path is to
   show the open prompt, never to assume an open drawer.
 

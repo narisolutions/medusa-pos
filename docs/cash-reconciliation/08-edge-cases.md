@@ -12,7 +12,8 @@
 | Cash refund | **Subtracts** from expected |
 | Cancelled / voided order | **Excluded** from expected |
 | Logout mid-shift, other cashier logs in | Session **preserved** (logout keeps register keys) |
-| Backend URL change | Session **wiped** (clean slate) |
+| Backend URL change | Session and stored Z reports **wiped** (clean slate), after a confirmation when there are any |
+| Same store picked again after *Switch store* on the slow-start screen | Everything **kept**: the server is the same |
 | Missing / corrupt storage | Treated as "no open register" → safe open prompt; never assume an open drawer |
 | Orders predating rollout (no `register_session_id`) | Fall back to a `created_at >= openedAt` window; the first session has a documented gap |
 | Late-night sales | Stay in the same session per the configurable cut-off |
