@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { usePaymentModal } from "@/components/checkout/payment-dialog/hooks";
+import { useCartStore } from "@/context/cart";
 import { initCurrencyPrefs } from "@/utils/settings/preferences";
 import { DEFAULT_PREFERENCES } from "@/utils/settings/preferences/defaults";
 import { runHook } from "../../../run-hook";
@@ -8,8 +9,9 @@ const till = vi.hoisted(() => ({
   method: "pp_cash_pos",
   addMovement: vi.fn(async () => {}),
   processPaymentCollection: vi.fn(async () => {}),
+  processFulfillment: vi.fn(async () => true),
   draftOrder: { retrieve: vi.fn(), update: vi.fn(async () => ({})), convertToOrder: vi.fn() },
-  order: { retrieve: vi.fn(), complete: vi.fn(async () => ({})) },
+  order: { retrieve: vi.fn(), complete: vi.fn(async () => ({})), update: vi.fn(async () => ({})) },
 }));
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
@@ -51,7 +53,7 @@ vi.mock("@/hooks/queries/useQueryStore", () => ({
 vi.mock("@/hooks/order/useOrderProcessing", () => ({
   useOrderProcessing: () => ({
     processPaymentCollection: till.processPaymentCollection,
-    processFulfillment: vi.fn(async () => true),
+    processFulfillment: till.processFulfillment,
   }),
 }));
 vi.mock("@/hooks/printer/usePrinterService", () => ({ usePrinterService: () => ({ getDefaultPrinter: () => null }) }));
@@ -121,5 +123,163 @@ describe("a sale the server refuses", () => {
     );
     await runHook(() => usePaymentModal("order_1", vi.fn(), true)).handleProcessPayment();
     expect(toast.error).toHaveBeenCalledExactlyOnceWith("Region is not active");
+  });
+});
+
+describe("a sale whose answer from the server is lost", () => {
+  const timeout = () => Object.assign(new Error("Request timed out after 15s"), { name: "TimeoutError" });
+  const http = (status: number, message: string) =>
+    Object.assign(new Error(`HTTP ${status}`), { status, body: { message } });
+  const wine = { variant_id: "v1", title: "Wine", quantity: 1, unit_price: 49.98, metadata: {} };
+  const cart = () => useCartStore.getState();
+  const messages = () => [...toast.error.mock.calls, ...toast.warning.mock.calls].map(([message]) => String(message));
+
+  let sale = 0;
+  // Like Medusa: converting keeps the id, and the draft route then answers 404.
+  const server = { id: "", converted: false, paid: false, ordersDown: false };
+
+  beforeEach(() => {
+    Object.assign(server, { id: `order_lost_${++sale}`, converted: false, paid: false, ordersDown: false });
+    till.processFulfillment.mockResolvedValue(true);
+    till.draftOrder.retrieve.mockImplementation(async () => {
+      if (server.converted) throw http(404, "Order not found");
+      return { draft_order: { id: server.id, display_id: 12, created_at: TODAY, total: 49.98, metadata: {} } };
+    });
+    till.order.retrieve.mockImplementation(async () => {
+      if (server.ordersDown) throw timeout();
+      return {
+        order: {
+          id: server.id,
+          display_id: 12,
+          status: server.converted ? "pending" : "draft",
+          is_draft_order: !server.converted,
+          payment_status: server.paid ? "captured" : "not_paid",
+        },
+      };
+    });
+    till.draftOrder.convertToOrder.mockImplementation(async () => {
+      if (server.converted) throw http(400, `Order ${server.id} is not a draft order`);
+      server.converted = true;
+      return { order: { id: server.id } };
+    });
+    cart().adoptDraftOrder({ draftOrderId: server.id, items: [wine], metadata: {} });
+  });
+
+  const dialog = () => runHook(() => usePaymentModal(server.id, vi.fn(), true));
+  const loseConversion = (whenDone: () => void = () => {}) =>
+    till.draftOrder.convertToOrder.mockImplementationOnce(async () => {
+      server.converted = true;
+      whenDone();
+      throw timeout();
+    });
+
+  it("takes payment on the order that was created", async () => {
+    loseConversion();
+    const order = await dialog().handleProcessPayment();
+
+    expect(order?.id).toBe(server.id);
+    expect(till.draftOrder.convertToOrder).toHaveBeenCalledTimes(1);
+    expect(till.processPaymentCollection).toHaveBeenCalledTimes(1);
+    expect(cart()).toMatchObject({ items: [], draftOrderId: null });
+    expect(messages()).toEqual([]);
+  });
+
+  it("takes payment on the order that was created when the server answered with an error", async () => {
+    till.draftOrder.convertToOrder.mockImplementationOnce(async () => {
+      server.converted = true;
+      throw http(502, "Bad gateway");
+    });
+    const order = await dialog().handleProcessPayment();
+
+    expect(order?.id).toBe(server.id);
+    expect(till.draftOrder.convertToOrder).toHaveBeenCalledTimes(1);
+    expect(till.processPaymentCollection).toHaveBeenCalledTimes(1);
+    expect(messages()).toEqual([]);
+  });
+
+  it("delivers the order that was created when it is paid later", async () => {
+    loseConversion();
+    const order = await dialog().handleDeliverPayLater();
+
+    expect(order?.id).toBe(server.id);
+    expect(till.draftOrder.convertToOrder).toHaveBeenCalledTimes(1);
+    expect(till.processFulfillment).toHaveBeenCalledTimes(1);
+    expect(till.processPaymentCollection).not.toHaveBeenCalled();
+    expect(cart()).toMatchObject({ items: [], draftOrderId: null });
+  });
+
+  it("can be tapped again when the server never got the request", async () => {
+    till.draftOrder.convertToOrder.mockRejectedValueOnce(timeout());
+    expect(await dialog().handleProcessPayment()).toBeNull();
+    expect(cart()).toMatchObject({ items: [wine], draftOrderId: server.id });
+    expect(till.processPaymentCollection).not.toHaveBeenCalled();
+
+    expect((await dialog().handleProcessPayment())?.id).toBe(server.id);
+    expect(till.processPaymentCollection).toHaveBeenCalledTimes(1);
+  });
+
+  it("finishes on the next tap when the order could not be looked up either", async () => {
+    loseConversion(() => (server.ordersDown = true));
+    expect(await dialog().handleProcessPayment()).toBeNull();
+    expect(cart()).toMatchObject({ items: [wine], draftOrderId: server.id });
+    expect(till.processPaymentCollection).not.toHaveBeenCalled();
+
+    server.ordersDown = false;
+    expect((await dialog().handleProcessPayment())?.id).toBe(server.id);
+    expect(till.draftOrder.convertToOrder).toHaveBeenCalledTimes(1);
+    expect(till.processPaymentCollection).toHaveBeenCalledTimes(1);
+  });
+
+  it("is no longer marked pay-later when the next tap takes the money", async () => {
+    loseConversion(() => (server.ordersDown = true));
+    await dialog().handleDeliverPayLater();
+    server.ordersDown = false;
+    till.order.retrieve.mockResolvedValueOnce({
+      order: { id: server.id, display_id: 12, status: "pending", payment_status: "not_paid", metadata: { pay_later: true, note: "gift" } },
+    });
+    await dialog().handleProcessPayment();
+
+    expect(till.order.update).toHaveBeenCalledExactlyOnceWith(server.id, {
+      metadata: { pay_later: "", note: "gift", register_session_id: "s_today" },
+    });
+  });
+
+  it.each([
+    ["paid", true],
+    ["saved unpaid", false],
+  ])("takes no money for a sale another till already %s, and names the order", async (_name, paid) => {
+    Object.assign(server, { converted: true, paid });
+    expect(await dialog().handleProcessPayment()).toBeNull();
+
+    expect(till.processPaymentCollection).not.toHaveBeenCalled();
+    expect(messages()).toEqual([expect.stringContaining("#12")]);
+  });
+
+  it("takes no money when the order was paid before this till looked it up", async () => {
+    loseConversion(() => (server.paid = true));
+    expect(await dialog().handleProcessPayment()).toBeNull();
+
+    expect(till.processPaymentCollection).not.toHaveBeenCalled();
+    expect(messages()).toEqual([expect.stringContaining("#12")]);
+  });
+
+  it.each(["handleProcessPayment", "handleDeliverPayLater"] as const)(
+    "clears the cart and names the saved order when it cannot be read after converting (%s)",
+    async (pay) => {
+      server.ordersDown = true;
+      await dialog()[pay]();
+
+      expect(cart()).toMatchObject({ items: [], draftOrderId: null });
+      expect(till.processPaymentCollection).not.toHaveBeenCalled();
+      expect(messages()).toEqual([expect.stringContaining("#12")]);
+    }
+  );
+
+  it("shows the reason when converting is refused, and keeps the sale", async () => {
+    till.draftOrder.convertToOrder.mockRejectedValueOnce(http(400, "Not enough stock"));
+    expect(await dialog().handleProcessPayment()).toBeNull();
+
+    expect(messages()).toEqual(["Not enough stock"]);
+    expect(cart()).toMatchObject({ items: [wine], draftOrderId: server.id });
   });
 });

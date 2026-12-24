@@ -9,6 +9,7 @@ import React, {
 import { toast } from "sonner";
 import { useDraftOrder } from "@/hooks/draft-order/useDraftOrder";
 import { useParkedSales, isGuardError, isSaleSaving, whileSaving } from "@/hooks/draft-order/useParkedSales";
+import { findSavedOrder } from "@/utils/pos/draft-order/convert";
 import { useCartStore } from "@/context/cart";
 import { useRegister } from "@/context/register";
 import { useQueryRegion } from "@/hooks/queries/useQueryRegion";
@@ -259,7 +260,9 @@ const useProvideCheckout = (): CheckoutContextValue => {
       try {
         await deleteDraftOrder(draftOrderId);
       } catch {
-        toast.error(t("parked.discard_failed"));
+        // Already an order: no draft is left behind, and the order stays in Orders.
+        const isOrder = await findSavedOrder(draftOrderId).catch(() => null);
+        if (!isOrder) toast.error(t("parked.discard_failed"));
       }
     }
   }, [refuseWhileSaving, releaseDraftOrder, deleteDraftOrder, draftOrderId, items, metadata, setItems, setCartMetadata, t]);

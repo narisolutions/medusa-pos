@@ -22,7 +22,7 @@ vi.mock("@/utils/logger", () => ({
 vi.mock("@/utils/storage", () => ({
   default: { getItem: vi.fn(async () => undefined), setItem: vi.fn(async () => {}), removeItem: vi.fn(async () => {}) },
 }));
-vi.mock("@/config/medusa", () => ({ getSdk: () => ({ admin: { draftOrder: { ...draftOrder, delete: deleteDraft } } }) }));
+vi.mock("@/config/medusa", () => ({ getSdk: () => ({ admin: { draftOrder: { ...draftOrder, delete: deleteDraft }, order: { listChanges: async () => ({ order_changes: [] }) } } }) }));
 vi.mock("react-router-dom", () => ({ useNavigate: () => vi.fn() }));
 vi.mock("@tanstack/react-query", async (original) => ({
   ...(await original<typeof import("@tanstack/react-query")>()),
