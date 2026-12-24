@@ -425,6 +425,7 @@
     "record_payment": "Zahlung erfassen",
     "record_payment_success": "Zahlung erfolgreich erfasst",
     "record_payment_success_earlier": "Die vorherige Zahlung wurde erfasst: {{method}}",
+    "payment_cash_not_logged": "Die Zahlung wurde erfasst, aber {{amount}} Bargeld wurde nicht in der Kasse erfasst. Bitte von Hand als Einlage eintragen.",
     "record_payment_failed": "Zahlung konnte nicht erfasst werden",
     "record_payment_unconfirmed": "Der Server hat nicht geantwortet, daher ist unklar, ob die Zahlung erfasst wurde. Erneut tippen: Die Kasse prüft zuerst und erfasst sie nicht doppelt.",
     "refund": "Erstatten",

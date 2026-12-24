@@ -425,6 +425,7 @@
     "record_payment": "Enregistrer le paiement",
     "record_payment_success": "Paiement enregistré avec succès",
     "record_payment_success_earlier": "Le paiement précédent a été enregistré : {{method}}",
+    "payment_cash_not_logged": "Le paiement a été enregistré, mais {{amount}} en espèces n'ont pas été enregistrés dans la caisse. Ajoutez-les à la main comme apport d'espèces.",
     "record_payment_failed": "Échec de l'enregistrement du paiement",
     "record_payment_unconfirmed": "Le serveur n'a pas répondu : impossible de savoir si le paiement a été enregistré. Appuyez à nouveau : la caisse vérifie d'abord et ne l'enregistrera pas deux fois.",
     "refund": "Rembourser",

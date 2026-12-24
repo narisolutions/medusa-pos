@@ -425,6 +425,7 @@
     "record_payment": "Zarejestruj płatność",
     "record_payment_success": "Płatność zarejestrowana pomyślnie",
     "record_payment_success_earlier": "Poprzednia płatność została zarejestrowana: {{method}}",
+    "payment_cash_not_logged": "Płatność została zarejestrowana, ale gotówka {{amount}} nie została zapisana w kasie. Dodaj ją ręcznie jako wpłatę.",
     "record_payment_failed": "Nie udało się zarejestrować płatności",
     "record_payment_unconfirmed": "Serwer nie odpowiedział, więc nie wiadomo, czy płatność została zarejestrowana. Naciśnij ponownie: kasa najpierw to sprawdzi i nie zarejestruje jej dwa razy.",
     "refund": "Zwrot",

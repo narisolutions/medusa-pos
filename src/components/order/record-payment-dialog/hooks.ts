@@ -165,13 +165,19 @@ export const useRecordPayment = (order: AdminOrder, onClose?: () => void) => {
             void logger.warn(`Cash tendered was not saved on the order: ${safeStringify(metadataError)}`);
           }
         }
-        await recordCash(
-          order,
-          "payin",
-          attempt.cashDue,
-          t("orders.post_sale.movement_payment", { id: order.display_id })
-        );
         openDrawer();
+        try {
+          await recordCash(
+            order,
+            "payin",
+            attempt.cashDue,
+            t("orders.post_sale.movement_payment", { id: order.display_id })
+          );
+        } catch (cashError) {
+          // The money is taken; this must not report the payment as failed.
+          void logger.error(`Recorded payment's cash was not logged in the register: ${safeStringify(cashError)}`);
+          toast.error(t("orders.payment_cash_not_logged", { amount: formatPrice(attempt.cashDue, currency || "") }));
+        }
       }
 
       // Delivered + now paid → complete (skip if backend auto-completed; non-fatal).

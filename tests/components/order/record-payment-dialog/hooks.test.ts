@@ -155,6 +155,16 @@ describe("a payment whose answer from the server is lost", () => {
   });
 });
 
+it("still finishes the payment when its cash could not be logged, and says what to log by hand", async () => {
+  till.type = "cash";
+  till.recordCash.mockRejectedValueOnce(new Error("disk full"));
+  await dialog().handleConfirm();
+
+  expect(till.toast.success).toHaveBeenCalledTimes(1);
+  expect(till.openDrawer).toHaveBeenCalledTimes(1);
+  expect(till.toast.error).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/20.*not logged/));
+});
+
 describe("the cash drawer", () => {
   it("opens once for cash", async () => {
     till.type = "cash";

@@ -425,6 +425,7 @@
     "record_payment": "Record payment",
     "record_payment_success": "Payment recorded successfully",
     "record_payment_success_earlier": "The earlier payment was recorded: {{method}}",
+    "payment_cash_not_logged": "The payment was recorded, but {{amount}} in cash was not logged in the register. Add it by hand as a pay-in.",
     "record_payment_failed": "Failed to record payment",
     "record_payment_unconfirmed": "The server didn't answer, so it isn't known whether the payment was recorded. Tap again: the till checks first and won't record it twice.",
     "refund": "Refund",
