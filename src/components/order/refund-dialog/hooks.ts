@@ -16,6 +16,7 @@ import {
   handleErrorToast,
   isUnanswered,
 } from "@/utils/helpers";
+import { logger, safeStringify } from "@/utils/logger";
 import { useQueryStore } from "@/hooks/queries/useQueryStore";
 import { useQueryRefundReasons } from "@/hooks/queries/useQueryRefundReasons";
 import { usePostSaleCash } from "@/hooks/order/usePostSaleCash";
@@ -198,14 +199,30 @@ export const useRefund = (
   }, [outdateAttempt, onClose]);
 
   const logCash = useCallback(
-    async (attempt: RefundAttempt) => {
-      const amount = cashIn(attempt.done) - attempt.cashLogged;
-      if (amount <= 0) return;
-      attempt.cashLogged += amount;
-      await recordCash(order, "drop", amount, t("orders.post_sale.movement_refund", { id: order.display_id }));
+    async (attempt: RefundAttempt): Promise<{ missing: number }> => {
+      // In whole cents: subtracting amounts leaves a remainder like 20.199999.
+      const amount = Math.round((cashIn(attempt.done) - attempt.cashLogged) * 100) / 100;
+      if (amount <= 0) return { missing: 0 };
       openDrawer();
+      try {
+        await recordCash(order, "drop", amount, t("orders.post_sale.movement_refund", { id: order.display_id }));
+        attempt.cashLogged += amount;
+        return { missing: 0 };
+      } catch (error) {
+        void logger.error(`Refunded cash was not logged in the register: ${safeStringify(error)}`);
+        return { missing: amount };
+      }
     },
     [recordCash, openDrawer, order, t]
+  );
+
+  /** The refund is over, so nothing will log this cash later: the cashier must. */
+  const logCashOrSay = useCallback(
+    async (attempt: RefundAttempt) => {
+      const { missing } = await logCash(attempt);
+      if (missing > 0) toast.error(t("orders.refund_cash_not_logged", { amount: formatPrice(missing, currency) }));
+    },
+    [logCash, currency, t]
   );
 
   /** What the form asks for now; null when the register is closed for cash. */
@@ -264,7 +281,7 @@ export const useRefund = (
         else if (isOutdatedRef.current) {
           // The order on screen may not show this money yet, so nothing is sent on top of it.
           refreshOrder();
-          await logCash(attempt);
+          await logCashOrSay(attempt);
           const isWholeSettlement =
             isLocked && attempt.lockedAmount === lockedAmount && attempt.done.length === attempt.parts.length;
           if (isWholeSettlement) onRefunded?.(attempt.amount, methodsOf(attempt.parts));
@@ -300,7 +317,7 @@ export const useRefund = (
       }
 
       refreshOrder();
-      await logCash(attempt);
+      await logCashOrSay(attempt);
 
       onRefunded?.(attempt.amount, methodsOf(attempt.parts));
       toast.success(t("orders.refund_success", { amount: formatPrice(attempt.amount, currency) }));
@@ -310,7 +327,7 @@ export const useRefund = (
       // A split refund can fail after its first part: that money has left, so it is
       // recorded and the cashier is told, rather than reported as nothing happened.
       if (attempt && attempt.done.length > 0) {
-        await logCash(attempt);
+        await logCashOrSay(attempt);
         handleErrorToast(
           t("orders.refund_partial", {
             amount: formatPrice(sumOf(attempt.done), currency),
@@ -328,7 +345,7 @@ export const useRefund = (
       submissionRef.current = false;
       setIsProcessing(false);
     }
-  }, [startAttempt, logCash, refreshOrder, order.id, form, isLocked, lockedAmount, currency, onClose, onRefunded, t]);
+  }, [startAttempt, logCash, logCashOrSay, refreshOrder, order.id, form, isLocked, lockedAmount, currency, onClose, onRefunded, t]);
 
   const labelOf = (id: string) =>
     getPaymentMethodLabel(store, payments.find((p) => p.id === id)?.providerId);

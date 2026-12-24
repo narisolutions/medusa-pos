@@ -454,6 +454,7 @@
     "refund_failed": "El reembolso ha fallado",
     "refund_unconfirmed": "El servidor no respondió, así que no se sabe si se reembolsó el dinero. Toque de nuevo: la caja lo comprueba primero y no reembolsará dos veces.",
     "refund_earlier_made": "El reembolso anterior se realizó: {{amount}}. Ahora no se ha reembolsado nada más; compruebe primero el pedido.",
+    "refund_cash_not_logged": "El reembolso se realizó, pero no se registraron {{amount}} en efectivo en la caja. Añádalo a mano como retirada de efectivo.",
     "refund_partial": "Solo se reembolsó {{amount}}: {{error}}. Reembolse el resto desde el pedido.",
     "refunded_label": "Reembolsado",
     "event_refunded": "Reembolsado",

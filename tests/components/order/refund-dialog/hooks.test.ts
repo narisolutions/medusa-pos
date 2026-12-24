@@ -292,6 +292,34 @@ it("does not send a second refund when a slow server makes the first one late", 
   expectFinishedOnce(30);
 });
 
+describe("cash that could not be logged in the register", () => {
+  beforeEach(() => {
+    till.recordCash.mockRejectedValueOnce(new Error("disk full"));
+  });
+
+  it("does not make a finished refund look failed, and says what to log by hand", async () => {
+    await dialog(30).handleConfirm();
+    expect(refunded()).toEqual([30]);
+    expect(till.toast.success).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(till.toast.error).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/30.*not logged/));
+  });
+
+  it("is logged with the rest when the refund is confirmed", async () => {
+    server.payments = [paid("pay_1", 100), paid("pay_2", 50)];
+    till.refund.mockImplementationOnce(async (id: string, body: { amount: number }) => void refundOnServer(id, body.amount));
+    loseReply(() => (server.readsFail = true));
+    const { handleConfirm } = dialog(120);
+    await handleConfirm();
+    server.readsFail = false;
+    await handleConfirm();
+
+    expect(refunded()).toEqual([100, 20]);
+    expect(till.recordCash.mock.calls.map((call: unknown[]) => call[2])).toEqual([100, 120]);
+    expect(till.toast.success).toHaveBeenCalledTimes(1);
+  });
+});
+
 it("sends nothing when the order can't be read first", async () => {
   server.readsFail = true;
   await dialog(30).handleConfirm();
