@@ -184,6 +184,19 @@ describe("a sale whose answer from the server is lost", () => {
     expect(messages()).toEqual([]);
   });
 
+  it("takes payment on the order that was created when the server answered with an error", async () => {
+    till.draftOrder.convertToOrder.mockImplementationOnce(async () => {
+      server.converted = true;
+      throw http(502, "Bad gateway");
+    });
+    const order = await dialog().handleProcessPayment();
+
+    expect(order?.id).toBe(server.id);
+    expect(till.draftOrder.convertToOrder).toHaveBeenCalledTimes(1);
+    expect(till.processPaymentCollection).toHaveBeenCalledTimes(1);
+    expect(messages()).toEqual([]);
+  });
+
   it("delivers the order that was created when it is paid later", async () => {
     loseConversion();
     const order = await dialog().handleDeliverPayLater();

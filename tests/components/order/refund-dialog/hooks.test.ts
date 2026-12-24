@@ -128,6 +128,16 @@ describe("a refund whose answer from the server is lost", () => {
     expect(till.toast.error).not.toHaveBeenCalled();
   });
 
+  it("is finished as usual when the server made it but answered with an error", async () => {
+    till.refund.mockImplementationOnce(async (id: string, body: { amount: number }) => {
+      refundOnServer(id, body.amount);
+      throw Object.assign(new Error("HTTP 502"), { status: 502 });
+    });
+    await dialog(30).handleConfirm();
+    expect(refunded()).toEqual([30]);
+    expectFinishedOnce(30);
+  });
+
   it("can be sent again when the server did not make it", async () => {
     till.refund.mockRejectedValueOnce(timeout());
     const { handleConfirm } = dialog(30);

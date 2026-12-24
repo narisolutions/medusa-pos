@@ -89,9 +89,12 @@ describe("settleCollection, for a provider that can't authorize", () => {
     expect(markAsPaid).toHaveBeenCalledTimes(2);
   });
 
-  it("sends nothing more when no answer came", async () => {
-    markAsPaid.mockRejectedValueOnce(new Error("Request timed out after 15s"));
-    await expect(settle()).rejects.toThrow("timed out");
+  it.each([
+    ["no answer came", new Error("Request timed out after 15s")],
+    ["the server failed, which can happen after it was paid", Object.assign(new Error("HTTP 502"), { status: 502 })],
+  ])("sends nothing more when %s", async (_name, error) => {
+    markAsPaid.mockRejectedValueOnce(error);
+    await expect(settle()).rejects.toBe(error);
     expect(markAsPaid).toHaveBeenCalledTimes(1);
   });
 });
