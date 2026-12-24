@@ -31,8 +31,8 @@ Medusa POS is an independent open-source project and is not officially affiliate
 
 ## Medusa Version Tested
 
-- Frontend SDK/types in this project: `@medusajs/js-sdk@2.23.1`, `@medusajs/types@2.23.1`, pinned to the version the backend runs
-- App behavior targets Medusa Admin API v2.23.x style responses.
+- Frontend SDK/types in this project: `@medusajs/js-sdk@2.25.1`, `@medusajs/types@2.25.1`, pinned to the version the backend runs
+- App behavior targets Medusa Admin API v2.25.x style responses.
 
 If your backend is older/newer, behavior can differ (especially pricing and inventory fields).
 
