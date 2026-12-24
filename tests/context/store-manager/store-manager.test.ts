@@ -114,6 +114,7 @@ describe("moving to another server with shift data on the till", () => {
 
   it.each([
     ["stored Z reports", () => (till.stored = Z_REPORTS)],
+    ["a cart with items, even with no shift open", () => (till.stored = { cart: { items: [{ variant_id: "wine" }] } })],
     ["shift data that cannot be read", () => (till.unreadable = true)],
   ])("asks for %s too", async (_name, arrange) => {
     given([a, b]);
@@ -126,7 +127,7 @@ describe("moving to another server with shift data on the till", () => {
 
   it("does not ask when there is nothing to lose", async () => {
     given([a, b]);
-    till.stored = { closed_register_sessions: [] };
+    till.stored = { closed_register_sessions: [], cart: { items: [] } };
     const ask = vi.fn(async () => false);
     await store().setActiveStore("b", ask);
     expect(ask).not.toHaveBeenCalled();

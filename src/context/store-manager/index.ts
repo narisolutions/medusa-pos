@@ -1,13 +1,13 @@
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
-import { StoreConfig } from "@/types/utils";
+import type { CartItem, StoreConfig } from "@/types/utils";
 import storage from "@/utils/storage";
 import { resetOnBackendChange } from "@/utils/reset";
 import type { RegisterSession } from "@/types/register";
 
 type StoredStore = { id: string; name: string; logo?: string };
 
-/** Asks the cashier whether this till's shift data may be deleted. */
+/** Asks the cashier whether this till's shift data and cart may be deleted. */
 type ConfirmDataLoss = () => Promise<boolean>;
 
 interface StoreManagerState {
@@ -34,11 +34,13 @@ async function currentServer(activeStore: StoreConfig | null): Promise<string | 
   );
 }
 
-async function hasShiftData(): Promise<boolean> {
+/** An open register, stored Z reports or a cart with items: all deleted with the old server. */
+async function hasDataToLose(): Promise<boolean> {
   try {
     const open = await storage.getItemOrThrow<RegisterSession>("register_session");
     const closed = await storage.getItemOrThrow<RegisterSession[]>("closed_register_sessions");
-    return open?.status === "open" || !!closed?.length;
+    const cart = await storage.getItemOrThrow<{ items?: CartItem[] }>("cart");
+    return open?.status === "open" || !!closed?.length || !!cart?.items?.length;
   } catch {
     // Unreadable is not the same as empty.
     return true;
@@ -46,7 +48,7 @@ async function hasShiftData(): Promise<boolean> {
 }
 
 const mayReset = async (confirmLoss: ConfirmDataLoss): Promise<boolean> =>
-  !(await hasShiftData()) || (await confirmLoss());
+  !(await hasDataToLose()) || (await confirmLoss());
 
 function createStoreManagerStore() {
   return create<StoreManagerState>((set, get) => ({
