@@ -14,6 +14,7 @@ import {
   getApiErrorMessage,
   getOrderCurrency,
   handleErrorToast,
+  isUnanswered,
 } from "@/utils/helpers";
 import { useQueryStore } from "@/hooks/queries/useQueryStore";
 import { useQueryRefundReasons } from "@/hooks/queries/useQueryRefundReasons";
@@ -26,6 +27,24 @@ import {
   getRefundablePayments,
   paymentsCovering,
 } from "@/utils/pos/payment";
+import { checkRefund, readRefundIds, type RefundPart } from "@/utils/pos/payment/refund";
+
+type Part = RefundPart & { isCash: boolean; method: string };
+
+/** One tap on "Refund now", kept while the server hasn't said whether a part of it was made. */
+type RefundAttempt = {
+  orderId: string;
+  amount: number;
+  parts: Part[];
+  done: Part[];
+  unanswered?: Part;
+  /** Refund ids on the order before anything was sent. */
+  before: ReadonlySet<string>;
+  cashLogged: number;
+};
+
+const sumOf = (parts: Part[]) => parts.reduce((sum, part) => sum + part.amount, 0);
+const cashIn = (parts: Part[]) => sumOf(parts.filter((part) => part.isCash));
 
 /**
  * `lockedAmount`: what a post-sale change left owing, not editable. The cashier
@@ -49,6 +68,7 @@ export const useRefund = (
   const [isProcessing, setIsProcessing] = useState(false);
   // A refund is irreversible, so a double-tap must never send two requests.
   const submissionRef = useRef(false);
+  const attemptRef = useRef<RefundAttempt | null>(null);
 
   const payments = useMemo(() => getRefundablePayments(order), [order]);
   const covering = useMemo(
@@ -158,88 +178,114 @@ export const useRefund = (
     setStep("confirm");
   });
 
+  const logCash = useCallback(
+    async (attempt: RefundAttempt) => {
+      const amount = cashIn(attempt.done) - attempt.cashLogged;
+      if (amount <= 0) return;
+      attempt.cashLogged += amount;
+      await recordCash(order, "drop", amount, t("orders.post_sale.movement_refund", { id: order.display_id }));
+      openDrawer();
+    },
+    [recordCash, openDrawer, order, t]
+  );
+
+  /** What the form asks for now; null when the register is closed for cash. */
+  const startAttempt = useCallback(async (before?: ReadonlySet<string>): Promise<RefundAttempt | null> => {
+    const { amount } = form.getValues();
+    const parts = (allocation ?? (selectedPayment ? [{ id: selectedPayment.id, amount }] : [])).map((part) => {
+      const providerId = payments.find((p) => p.id === part.id)?.providerId;
+      return {
+        ...part,
+        isCash: getMethodType(store, providerId) === "cash",
+        method: getPaymentMethodLabel(store, providerId),
+      };
+    });
+    if (parts.length === 0) return null;
+    if (isCashBlocked && cashIn(parts) > 0) {
+      handleErrorToast(t("checkout.register_closed"));
+      return null;
+    }
+    return { orderId: order.id, amount, parts, done: [], before: before ?? (await readRefundIds(order.id)), cashLogged: 0 };
+  }, [form, allocation, selectedPayment, payments, store, isCashBlocked, order.id, t]);
+
   const handleConfirm = useCallback(async () => {
-    if (submissionRef.current || !selectedPayment) return;
+    if (submissionRef.current) return;
     submissionRef.current = true;
     setIsProcessing(true);
 
-    const { amount, refundReasonId, note } = form.getValues();
-    const refunds = allocation ?? [{ id: selectedPayment.id, amount }];
-    const isCashRefund = (r: { id: string }) =>
-      getMethodType(store, payments.find((p) => p.id === r.id)?.providerId) === "cash";
-    const cashIn = (list: { id: string; amount: number }[]) =>
-      list.filter(isCashRefund).reduce((sum, r) => sum + r.amount, 0);
-    const cashRefunded = cashIn(refunds);
+    // The page can move on to another order while this hook stays.
+    let attempt = attemptRef.current?.orderId === order.id ? attemptRef.current : null;
+    attemptRef.current = null;
 
-    if (cashRefunded > 0 && isCashBlocked) {
-      handleErrorToast(t("checkout.register_closed"));
-      submissionRef.current = false;
-      setIsProcessing(false);
-      return;
-    }
+    /** Nothing more is sent until the server can say whether the last part was made. */
+    const waitForServer = async (unsure: RefundAttempt) => {
+      attemptRef.current = unsure;
+      await logCash(unsure);
+      handleErrorToast(t("orders.refund_unconfirmed"));
+    };
+    const refreshOrder = () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.orders.detail(order.id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
+    };
 
-    const done: typeof refunds = [];
     try {
-      const sdk = getSdk();
-      // Sequential: if one fails, what already went through is still on record.
-      for (const refund of refunds) {
-        await sdk.admin.payment.refund(refund.id, {
-          amount: refund.amount,
-          ...(refundReasonId ? { refund_reason_id: refundReasonId } : {}),
-          ...(note?.trim() ? { note: note.trim() } : {}),
-        });
-        done.push(refund);
+      // Kept for a second try, so a refund the server makes late still counts as new.
+      const before = attempt?.before;
+      if (attempt?.unanswered) {
+        const outcome = await checkRefund(order.id, attempt.unanswered, attempt.before);
+        if (outcome === "unknown") return await waitForServer(attempt);
+        if (outcome === "made") attempt.done.push(attempt.unanswered);
+        else if (attempt.done.length === 0) attempt = null;
+        if (attempt) attempt.unanswered = undefined;
       }
 
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.orders.detail(order.id),
-      });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
+      attempt ??= await startAttempt(before);
+      if (!attempt) return;
 
-      await recordCash(
-        order,
-        "drop",
-        cashRefunded,
-        t("orders.post_sale.movement_refund", { id: order.display_id })
-      );
+      const { refundReasonId, note } = form.getValues();
+      // Sequential: if one fails, what already went through is still on record.
+      for (const part of attempt.parts) {
+        if (attempt.done.includes(part)) continue;
+        try {
+          await getSdk().admin.payment.refund(part.id, {
+            amount: part.amount,
+            ...(refundReasonId ? { refund_reason_id: refundReasonId } : {}),
+            ...(note?.trim() ? { note: note.trim() } : {}),
+          });
+        } catch (error) {
+          if (!isUnanswered(error)) throw error;
+          attempt.unanswered = part;
+          const outcome = await checkRefund(order.id, part, attempt.before);
+          if (outcome === "unknown") return await waitForServer(attempt);
+          if (outcome === "not_made") throw error;
+          attempt.unanswered = undefined;
+        }
+        attempt.done.push(part);
+      }
 
-      const methods = [
-        ...new Set(
-          refunds.map((r) =>
-            getPaymentMethodLabel(store, payments.find((p) => p.id === r.id)?.providerId)
-          )
-        ),
-      ].filter(Boolean);
-      onRefunded?.(amount, methods.join(", "));
+      refreshOrder();
+      await logCash(attempt);
 
-      toast.success(
-        t("orders.refund_success", { amount: formatPrice(amount, currency) })
-      );
-      if (cashRefunded > 0) openDrawer();
+      const methods = [...new Set(attempt.parts.map((part) => part.method))].filter(Boolean);
+      onRefunded?.(attempt.amount, methods.join(", "));
+      toast.success(t("orders.refund_success", { amount: formatPrice(attempt.amount, currency) }));
       onClose();
     } catch (error) {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.orders.detail(order.id),
-      });
+      refreshOrder();
       // A split refund can fail after its first part: that money has left, so it is
       // recorded and the cashier is told, rather than reported as nothing happened.
-      const partial = done.reduce((sum, r) => sum + r.amount, 0);
-      if (partial > 0) {
-        await recordCash(
-          order,
-          "drop",
-          cashIn(done),
-          t("orders.post_sale.movement_refund", { id: order.display_id })
-        );
-        if (cashIn(done) > 0) openDrawer();
+      if (attempt && attempt.done.length > 0) {
+        await logCash(attempt);
         handleErrorToast(
           t("orders.refund_partial", {
-            amount: formatPrice(partial, currency),
+            amount: formatPrice(sumOf(attempt.done), currency),
             error: getApiErrorMessage(error, t("orders.refund_failed")),
           })
         );
         onClose();
       } else {
+        // Not made so far, but a slow server may still make it: the next tap looks again.
+        if (attempt?.unanswered) attemptRef.current = attempt;
         handleErrorToast(getApiErrorMessage(error, t("orders.refund_failed")));
         setStep("form");
       }
@@ -247,22 +293,7 @@ export const useRefund = (
       submissionRef.current = false;
       setIsProcessing(false);
     }
-  }, [
-    selectedPayment,
-    allocation,
-    payments,
-    store,
-    isCashBlocked,
-    recordCash,
-    order,
-    form,
-    queryClient,
-    currency,
-    openDrawer,
-    onClose,
-    onRefunded,
-    t,
-  ]);
+  }, [startAttempt, logCash, order.id, form, queryClient, currency, onClose, onRefunded, t]);
 
   const labelOf = (id: string) =>
     getPaymentMethodLabel(store, payments.find((p) => p.id === id)?.providerId);

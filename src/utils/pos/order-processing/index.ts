@@ -85,6 +85,8 @@ async function settleCollection(
       provider_id: providerId,
     });
   } catch (markPaidError) {
+    // No reply: it may well be paid, so the caller looks before anything is sent again.
+    if ((markPaidError as { status?: number } | null)?.status === undefined) throw markPaidError;
     void logger.error(
       `markAsPaid with provider_id failed; retrying with system default: ${safeStringify(markPaidError)}`
     );

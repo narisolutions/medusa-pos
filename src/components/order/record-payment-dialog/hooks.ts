@@ -15,11 +15,36 @@ import { settleOutstanding } from "@/utils/pos/order-processing";
 import { toNumber } from "@/utils/pos/pricing";
 import { getMethodType, getPaymentMethods } from "@/utils/settings/store/metadata";
 import { getOrderChosenProviderId } from "@/utils/pos/payment";
-import { formatPrice, handleErrorToast, printerIssueStaffHintToast } from "@/utils/helpers";
+import { formatPrice, handleErrorToast, isUnanswered, printerIssueStaffHintToast } from "@/utils/helpers";
 import { getCashRounding, roundCashAmount } from "@/utils/settings/preferences";
 import { logger, safeStringify } from "@/utils/logger";
 import { usePrinterService } from "@/hooks/printer/usePrinterService";
 import { ORDER_DETAIL_FIELDS } from "@/hooks/queries/useQueryOrder";
+
+/** What the cashier confirmed, kept while the server hasn't said whether it was paid. */
+type PaymentAttempt = {
+  orderId: string;
+  isTopUp: boolean;
+  isCash: boolean;
+  cashDue: number;
+  tendered: number;
+  changeDue: number;
+  rounded: boolean;
+};
+
+/** Whether a payment whose answer was lost was taken after all. */
+const checkPaid = async ({ orderId, isTopUp }: PaymentAttempt): Promise<"paid" | "unpaid" | "unknown"> => {
+  try {
+    const { order } = await getSdk().admin.order.retrieve(orderId, { fields: "id,payment_status,*summary" });
+    const paid = isTopUp
+      ? toNumber(order.summary?.pending_difference) <= 0
+      : order.payment_status === "captured" || order.payment_status === "authorized";
+    return paid ? "paid" : "unpaid";
+  } catch (error) {
+    void logger.warn(`Could not check whether the order was paid: ${safeStringify(error)}`);
+    return "unknown";
+  }
+};
 
 // "Record payment" dialog: captures an outstanding payment on an existing (pay-later)
 // order and completes it once both paid and fulfilled.
@@ -34,6 +59,7 @@ export const useRecordPayment = (order: AdminOrder, onClose?: () => void) => {
   const [isProcessing, setIsProcessing] = useState(false);
   // A ref, not state, so a double tap can't take the payment twice.
   const submissionRef = useRef(false);
+  const unansweredRef = useRef<PaymentAttempt | null>(null);
 
   const methods = useMemo(() => getPaymentMethods(store), [store]);
 
@@ -67,40 +93,70 @@ export const useRecordPayment = (order: AdminOrder, onClose?: () => void) => {
 
   const handleConfirm = useCallback(async () => {
     if (submissionRef.current) return;
-    if (!selectedMethod) {
-      handleErrorToast(t("checkout.select_payment_method"));
-      return;
-    }
 
-    const isCash = isCashSelected;
-    if (isCash && isCashBlocked) {
-      handleErrorToast(t("checkout.register_closed"));
-      return;
-    }
-    if (isCash && !tender.canProcessPayment) return;
-    // Read now: the dialog closes when the payment is through.
-    const tendered = parseFloat(tender.customerPaid) || 0;
-    const changeDue = tender.change;
+    const canTakePayment = () => {
+      if (!selectedMethod) {
+        handleErrorToast(t("checkout.select_payment_method"));
+        return false;
+      }
+      if (isCashSelected && isCashBlocked) {
+        handleErrorToast(t("checkout.register_closed"));
+        return false;
+      }
+      return !isCashSelected || tender.canProcessPayment;
+    };
+
+    // The page can move on to another order while this hook stays.
+    const unanswered = unansweredRef.current?.orderId === order.id ? unansweredRef.current : null;
+    if (!unanswered && !canTakePayment()) return;
 
     submissionRef.current = true;
     setIsProcessing(true);
     try {
       const sdk = getSdk();
+      // Read now: the dialog closes when the payment is through.
+      let attempt: PaymentAttempt = {
+        orderId: order.id,
+        isTopUp,
+        isCash: isCashSelected,
+        cashDue,
+        tendered: parseFloat(tender.customerPaid) || 0,
+        changeDue: tender.change,
+        rounded: cashRoundingActive,
+      };
 
-      // Capture the outstanding amount with the chosen provider.
-      if (isTopUp) await settleOutstanding(order.id, selectedMethod);
-      else await processPaymentCollection(order, selectedMethod);
+      let outcome = unanswered ? await checkPaid(unanswered) : "unpaid";
+      if (unanswered && outcome === "paid") attempt = unanswered;
+      if (outcome === "unpaid") {
+        if (unanswered && !canTakePayment()) return;
+        // Capture the outstanding amount with the chosen provider.
+        try {
+          if (isTopUp) await settleOutstanding(order.id, selectedMethod);
+          else await processPaymentCollection(order, selectedMethod);
+        } catch (error) {
+          if (!isUnanswered(error)) throw error;
+          unansweredRef.current = attempt;
+          outcome = await checkPaid(attempt);
+          if (outcome === "unpaid") throw error;
+        }
+      }
+      if (outcome === "unknown") {
+        handleErrorToast(t("orders.record_payment_unconfirmed"));
+        return;
+      }
+      unansweredRef.current = null;
+      const { isCash, changeDue } = attempt;
 
       if (isCash) {
         // What was handed over, on the order, so the receipt prints it and the change.
         // Not on a top-up: the receipt's figures are the first sale's.
-        if (!isTopUp) {
+        if (!attempt.isTopUp) {
           try {
             await sdk.admin.order.update(order.id, {
               metadata: {
                 ...(order.metadata ?? {}),
-                cash_paid: tendered,
-                ...(cashRoundingActive ? { cash_collected: cashDue } : {}),
+                cash_paid: attempt.tendered,
+                ...(attempt.rounded ? { cash_collected: attempt.cashDue } : {}),
               },
             });
           } catch (metadataError) {
@@ -110,7 +166,7 @@ export const useRecordPayment = (order: AdminOrder, onClose?: () => void) => {
         await recordCash(
           order,
           "payin",
-          cashDue,
+          attempt.cashDue,
           t("orders.post_sale.movement_payment", { id: order.display_id })
         );
         openDrawer();

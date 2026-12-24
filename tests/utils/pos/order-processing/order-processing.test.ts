@@ -2,9 +2,10 @@ import { describe, it, expect, vi } from "vitest";
 
 vi.mock("@/config/medusa", () => ({ getSdk: vi.fn() }));
 vi.mock("@/utils/storage", () => ({ default: {} }));
-vi.mock("@/utils/logger", () => ({ logger: {}, safeStringify: String }));
+vi.mock("@/utils/logger", () => ({ logger: { error: vi.fn() }, safeStringify: String }));
 
-import { findOpenCollection, findOutstandingCollection, unfulfilledQuantities } from "@/utils/pos/order-processing";
+import { getSdk } from "@/config/medusa";
+import { findOpenCollection, findOutstandingCollection, settleCollection, unfulfilledQuantities } from "@/utils/pos/order-processing";
 
 describe("findOutstandingCollection", () => {
   const original = { id: "pc_sale", status: "completed", amount: 5 };
@@ -70,5 +71,27 @@ describe("findOpenCollection", () => {
 
   it("returns nothing when every collection is canceled", () => {
     expect(findOpenCollection([{ id: "pc", status: "canceled" }])).toBeUndefined();
+  });
+});
+
+describe("settleCollection, for a provider that can't authorize", () => {
+  const markAsPaid = vi.fn();
+  const settle = () => {
+    markAsPaid.mockClear();
+    const createPaymentSession = async () => ({ payment_collection: { payments: [] } });
+    vi.mocked(getSdk).mockReturnValue({ admin: { paymentCollection: { createPaymentSession, markAsPaid } } } as never);
+    return settleCollection("order_1", "pc_1", "pp_till_pos");
+  };
+
+  it("marks it paid under the system default when the server refuses the provider", async () => {
+    markAsPaid.mockRejectedValueOnce(Object.assign(new Error("HTTP 422"), { status: 422 })).mockResolvedValueOnce({});
+    await settle();
+    expect(markAsPaid).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends nothing more when no answer came", async () => {
+    markAsPaid.mockRejectedValueOnce(new Error("Request timed out after 15s"));
+    await expect(settle()).rejects.toThrow("timed out");
+    expect(markAsPaid).toHaveBeenCalledTimes(1);
   });
 });
