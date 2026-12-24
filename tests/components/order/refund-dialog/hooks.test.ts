@@ -21,6 +21,20 @@ vi.mock("@tanstack/react-query", async (original) => ({
   ...(await original<typeof import("@tanstack/react-query")>()),
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
+// The real form ignores what is typed until it is on a page.
+vi.mock("react-hook-form", () => ({
+  useForm: ({ defaultValues }: { defaultValues: Record<string, unknown> }) => {
+    const values = { ...defaultValues };
+    return {
+      getValues: () => values,
+      setValue: (name: string, value: unknown) => void (values[name] = value),
+      clearErrors: () => {},
+      setError: () => {},
+      reset: () => {},
+      handleSubmit: () => () => {},
+    };
+  },
+}));
 vi.mock("@/utils/logger", () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
   safeStringify: String,
@@ -199,6 +213,71 @@ describe("a split refund whose second part can't be checked", () => {
     expect(refunded()).toEqual([100, 20]);
     expect(till.recordCash.mock.calls.map((call: unknown[]) => call[2])).toEqual([100, 20]);
     expect(onRefunded).toHaveBeenCalledExactlyOnceWith(120, "Cash");
+  });
+});
+
+describe("an unconfirmed refund whose choices were changed since", () => {
+  /** Not locked to an amount owed, so the cashier types it. */
+  const openDialog = (amount: number) => {
+    const order = orderNow();
+    const hook = runHook(() => useRefund(order, true, onClose, undefined, onRefunded));
+    hook.setAmount(String(amount));
+    return hook;
+  };
+  const expectOnlyReported = (amount: number) => {
+    expect(till.toast.success).not.toHaveBeenCalled();
+    expect(till.toast.warning).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(String(amount)));
+    expect(onClose).toHaveBeenCalled();
+  };
+
+  it("is reported when it was made, and the new amount is not sent on top", async () => {
+    loseReply(() => (server.readsFail = true));
+    const { handleConfirm, setAmount } = openDialog(30);
+    await handleConfirm();
+    server.readsFail = false;
+    setAmount("20");
+    await handleConfirm();
+
+    expect(refunded()).toEqual([30]);
+    expect(till.recordCash).toHaveBeenCalledExactlyOnceWith(expect.anything(), "drop", 30, expect.any(String));
+    expectOnlyReported(30);
+  });
+
+  it("is forgotten when it was not made: only the new amount is sent", async () => {
+    till.refund.mockImplementationOnce(async () => {
+      server.readsFail = true;
+      throw timeout();
+    });
+    const { handleConfirm, setAmount } = openDialog(30);
+    await handleConfirm();
+    server.readsFail = false;
+    setAmount("20");
+    await handleConfirm();
+
+    expect(refunded()).toEqual([20]);
+    expect(till.toast.success).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["the dialog was closed", (hook: ReturnType<typeof dialog>) => hook.handleClose()],
+    ["another payment was chosen", (hook: ReturnType<typeof dialog>) => hook.handleSelectPayment("pay_2")],
+  ])("never sends the rest of an old split refund once %s", async (_name, change) => {
+    server.payments = [paid("pay_1", 100), paid("pay_2", 50)];
+    till.refund.mockImplementationOnce(async (id: string, body: { amount: number }) => void refundOnServer(id, body.amount));
+    till.refund.mockImplementationOnce(async () => {
+      server.readsFail = true;
+      throw timeout();
+    });
+    const hook = dialog(120);
+    await hook.handleConfirm();
+    server.readsFail = false;
+    change(hook);
+    await hook.handleConfirm();
+
+    expect(refunded()).toEqual([100]);
+    expect(till.refund).toHaveBeenCalledTimes(2);
+    expect(onRefunded).not.toHaveBeenCalled();
+    expectOnlyReported(100);
   });
 });
 

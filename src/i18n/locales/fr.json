@@ -453,6 +453,7 @@
     "refund_success": "{{amount}} remboursé",
     "refund_failed": "Échec du remboursement",
     "refund_unconfirmed": "Le serveur n'a pas répondu : impossible de savoir si l'argent a été remboursé. Appuyez à nouveau : la caisse vérifie d'abord et ne remboursera pas deux fois.",
+    "refund_earlier_made": "Le remboursement précédent a bien été effectué : {{amount}}. Rien d'autre n'a été remboursé ; vérifiez d'abord la commande.",
     "refund_partial": "Seuls {{amount}} ont été remboursés : {{error}}. Remboursez le reste depuis la commande.",
     "refunded_label": "Remboursé",
     "event_refunded": "Remboursé",

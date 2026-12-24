@@ -453,6 +453,7 @@
     "refund_success": "Refunded {{amount}}",
     "refund_failed": "Refund failed",
     "refund_unconfirmed": "The server didn't answer, so it isn't known whether the money was refunded. Tap again: the till checks first and won't refund twice.",
+    "refund_earlier_made": "The earlier refund went through: {{amount}}. Nothing more was refunded now; check the order first.",
     "refund_partial": "Only {{amount}} was refunded: {{error}}. Refund the rest from the order.",
     "refunded_label": "Refunded",
     "event_refunded": "Refunded",

@@ -40,10 +40,12 @@ type RefundAttempt = {
   unanswered?: Part;
   /** Refund ids on the order before anything was sent. */
   before: ReadonlySet<string>;
+  lockedAmount?: number;
   cashLogged: number;
 };
 
 const sumOf = (parts: Part[]) => parts.reduce((sum, part) => sum + part.amount, 0);
+const methodsOf = (parts: Part[]) => [...new Set(parts.map((part) => part.method))].filter(Boolean).join(", ");
 const cashIn = (parts: Part[]) => sumOf(parts.filter((part) => part.isCash));
 
 /**
@@ -69,6 +71,11 @@ export const useRefund = (
   // A refund is irreversible, so a double-tap must never send two requests.
   const submissionRef = useRef(false);
   const attemptRef = useRef<RefundAttempt | null>(null);
+  /** The dialog was closed, or another amount or payment chosen, since: its parts are not sent any more. */
+  const isOutdatedRef = useRef(false);
+  const outdateAttempt = useCallback(() => {
+    isOutdatedRef.current = true;
+  }, []);
 
   const payments = useMemo(() => getRefundablePayments(order), [order]);
   const covering = useMemo(
@@ -113,11 +120,12 @@ export const useRefund = (
 
   const setAmount = useCallback(
     (value: string) => {
+      outdateAttempt();
       setAmountText(value);
       form.setValue("amount", Number(value) || 0);
       form.clearErrors("amount");
     },
-    [form]
+    [form, outdateAttempt]
   );
 
   // Reopening after a partial refund must not prefill the stale amount, so the
@@ -141,13 +149,14 @@ export const useRefund = (
 
   const handleSelectPayment = useCallback(
     (paymentId: string) => {
+      outdateAttempt();
       setSelectedPaymentId(paymentId);
       // Locked: the amount is what is owed, whichever payment returns it.
       if (isLocked) return;
       const next = payments.find((payment) => payment.id === paymentId);
       setAmount(next ? String(next.refundable) : "");
     },
-    [isLocked, payments, setAmount]
+    [isLocked, payments, setAmount, outdateAttempt]
   );
 
   const handleRefundFull = useCallback(() => {
@@ -178,6 +187,16 @@ export const useRefund = (
     setStep("confirm");
   });
 
+  const refreshOrder = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.orders.detail(order.id) });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
+  }, [queryClient, order.id]);
+
+  const handleClose = useCallback(() => {
+    outdateAttempt();
+    onClose();
+  }, [outdateAttempt, onClose]);
+
   const logCash = useCallback(
     async (attempt: RefundAttempt) => {
       const amount = cashIn(attempt.done) - attempt.cashLogged;
@@ -205,8 +224,16 @@ export const useRefund = (
       handleErrorToast(t("checkout.register_closed"));
       return null;
     }
-    return { orderId: order.id, amount, parts, done: [], before: before ?? (await readRefundIds(order.id)), cashLogged: 0 };
-  }, [form, allocation, selectedPayment, payments, store, isCashBlocked, order.id, t]);
+    return {
+      orderId: order.id,
+      amount,
+      parts,
+      done: [],
+      before: before ?? (await readRefundIds(order.id)),
+      lockedAmount,
+      cashLogged: 0,
+    };
+  }, [form, allocation, selectedPayment, payments, store, isCashBlocked, order.id, lockedAmount, t]);
 
   const handleConfirm = useCallback(async () => {
     if (submissionRef.current) return;
@@ -223,10 +250,6 @@ export const useRefund = (
       await logCash(unsure);
       handleErrorToast(t("orders.refund_unconfirmed"));
     };
-    const refreshOrder = () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.orders.detail(order.id) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
-    };
 
     try {
       // Kept for a second try, so a refund the server makes late still counts as new.
@@ -235,12 +258,25 @@ export const useRefund = (
         const outcome = await checkRefund(order.id, attempt.unanswered, attempt.before);
         if (outcome === "unknown") return await waitForServer(attempt);
         if (outcome === "made") attempt.done.push(attempt.unanswered);
-        else if (attempt.done.length === 0) attempt = null;
-        if (attempt) attempt.unanswered = undefined;
+        attempt.unanswered = undefined;
+
+        if (attempt.done.length === 0) attempt = null;
+        else if (isOutdatedRef.current) {
+          // The order on screen may not show this money yet, so nothing is sent on top of it.
+          refreshOrder();
+          await logCash(attempt);
+          const isWholeSettlement =
+            isLocked && attempt.lockedAmount === lockedAmount && attempt.done.length === attempt.parts.length;
+          if (isWholeSettlement) onRefunded?.(attempt.amount, methodsOf(attempt.parts));
+          toast.warning(t("orders.refund_earlier_made", { amount: formatPrice(sumOf(attempt.done), currency) }));
+          onClose();
+          return;
+        }
       }
 
       attempt ??= await startAttempt(before);
       if (!attempt) return;
+      isOutdatedRef.current = false;
 
       const { refundReasonId, note } = form.getValues();
       // Sequential: if one fails, what already went through is still on record.
@@ -266,8 +302,7 @@ export const useRefund = (
       refreshOrder();
       await logCash(attempt);
 
-      const methods = [...new Set(attempt.parts.map((part) => part.method))].filter(Boolean);
-      onRefunded?.(attempt.amount, methods.join(", "));
+      onRefunded?.(attempt.amount, methodsOf(attempt.parts));
       toast.success(t("orders.refund_success", { amount: formatPrice(attempt.amount, currency) }));
       onClose();
     } catch (error) {
@@ -293,7 +328,7 @@ export const useRefund = (
       submissionRef.current = false;
       setIsProcessing(false);
     }
-  }, [startAttempt, logCash, order.id, form, queryClient, currency, onClose, onRefunded, t]);
+  }, [startAttempt, logCash, refreshOrder, order.id, form, isLocked, lockedAmount, currency, onClose, onRefunded, t]);
 
   const labelOf = (id: string) =>
     getPaymentMethodLabel(store, payments.find((p) => p.id === id)?.providerId);
@@ -323,5 +358,6 @@ export const useRefund = (
     isProcessing,
     handleValidate,
     handleConfirm,
+    handleClose,
   };
 };

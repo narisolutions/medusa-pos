@@ -453,6 +453,7 @@
     "refund_success": "Zwrócono {{amount}}",
     "refund_failed": "Zwrot nie powiódł się",
     "refund_unconfirmed": "Serwer nie odpowiedział, więc nie wiadomo, czy pieniądze zostały zwrócone. Naciśnij ponownie: kasa najpierw to sprawdzi i nie zwróci ich dwa razy.",
+    "refund_earlier_made": "Poprzedni zwrot został wykonany: {{amount}}. Teraz nic więcej nie zwrócono; najpierw sprawdź zamówienie.",
     "refund_partial": "Zwrócono tylko {{amount}}: {{error}}. Zwróć resztę z poziomu zamówienia.",
     "refunded_label": "Zwrócono",
     "event_refunded": "Zwrócono",

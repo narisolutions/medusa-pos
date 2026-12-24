@@ -453,6 +453,7 @@
     "refund_success": "Återbetalade {{amount}}",
     "refund_failed": "Återbetalningen misslyckades",
     "refund_unconfirmed": "Servern svarade inte, så det är oklart om pengarna återbetalades. Tryck igen: kassan kontrollerar först och återbetalar inte två gånger.",
+    "refund_earlier_made": "Den tidigare återbetalningen gick igenom: {{amount}}. Inget mer återbetalades nu; kontrollera ordern först.",
     "refund_partial": "Endast {{amount}} återbetalades: {{error}}. Återbetala resten från ordern.",
     "refunded_label": "Återbetalat",
     "event_refunded": "Återbetalat",
