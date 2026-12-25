@@ -553,6 +553,10 @@
     "status_partially_authorized": "Częściowo autoryzowane",
     "status_partially_refunded": "Częściowo zwrócone",
     "filter_to_fulfil": "Do realizacji",
+    "period_label": "Okres:",
+    "period_today": "Dzisiaj",
+    "period_3_days": "Ostatnie 3 dni",
+    "period_7_days": "Ostatnie 7 dni",
     "quick_filter_label": "Pokaż",
     "scan_not_amount": "To był skan, więc kwota się nie zmieniła. Wpisz otrzymaną gotówkę."
   },

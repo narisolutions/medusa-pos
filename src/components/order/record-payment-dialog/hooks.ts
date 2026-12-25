@@ -8,6 +8,7 @@ import { useTranslation } from "@/i18n";
 import { useQueryStore } from "@/hooks/queries/useQueryStore";
 import { useOrderProcessing } from "@/hooks/order/useOrderProcessing";
 import { useCashTender } from "@/hooks/order/useCashTender";
+import { useChange } from "@/hooks/utils/useChange";
 import { useFieldScanGuard } from "@/hooks/barcode/useFieldScanGuard";
 import { playSound } from "@/utils/sounds";
 import { usePostSaleCash } from "@/hooks/order/usePostSaleCash";
@@ -49,7 +50,7 @@ const checkPaid = async ({ orderId, isTopUp }: PaymentAttempt): Promise<"paid" |
 
 // "Record payment" dialog: captures an outstanding payment on an existing (pay-later)
 // order and completes it once both paid and fulfilled.
-export const useRecordPayment = (order: AdminOrder, onClose?: () => void) => {
+export const useRecordPayment = (order: AdminOrder, isOpen: boolean, onClose?: () => void) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { data: store } = useQueryStore();
@@ -83,6 +84,7 @@ export const useRecordPayment = (order: AdminOrder, onClose?: () => void) => {
   const cashRoundingActive = isCashSelected && getCashRounding().enabled;
   const cashDue = cashRoundingActive ? roundCashAmount(toNumber(total)) : toNumber(total);
   const tender = useCashTender(cashDue, isCashSelected);
+  useChange(isOpen, () => isOpen && tender.markPrefilled());
   const handleCashKeyDown = useFieldScanGuard({
     value: tender.customerPaid,
     onChange: tender.handleCashValueChange,

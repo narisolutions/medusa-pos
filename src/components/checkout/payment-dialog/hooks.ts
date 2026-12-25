@@ -196,6 +196,7 @@ const usePaymentModal = (
 
   const {
     customerPaid,
+    isPrefilled: isCashPrefilled,
     change,
     canProcessPayment,
     handleCashValueChange,
@@ -692,6 +693,7 @@ const usePaymentModal = (
     // State
     selectedPaymentMethod,
     customerPaid,
+    isCashPrefilled,
     isProcessing,
     draftOrder,
     showConfirmation,

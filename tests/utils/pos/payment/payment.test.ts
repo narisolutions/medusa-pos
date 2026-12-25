@@ -6,12 +6,14 @@ import {
   defaultRefundPayment,
   getOrderChosenProviderId,
   getOrderPaymentMethodType,
+  getOrderSaleTotal,
   getPaymentMethodLabel,
   providerDisplayName,
   groupProvidersForTill,
   paymentsCovering,
   type RefundablePayment,
 } from "@/utils/pos/payment";
+import { ORDER_DETAIL_FIELDS } from "@/hooks/queries/useQueryOrder";
 
 const payment = (id: string, refundable: number): RefundablePayment => ({
   id,
@@ -144,5 +146,39 @@ describe("payment names on a till in another language", () => {
     } finally {
       await setLocale("en");
     }
+  });
+});
+
+describe("getOrderSaleTotal", () => {
+  // As Medusa answers: the summary's own figures only cover the last change to the order.
+  const order = (total: number, refunds: number, beforeLast: number, last: number) =>
+    ({
+      total,
+      credit_line_total: refunds,
+      summary: { original_order_total: beforeLast, credit_line_total: last },
+    }) as unknown as AdminOrder;
+
+  it.each([
+    ["never refunded", order(6.49, 0, 6.49, 0), 6.49],
+    ["refunded once", order(5.49, 1, 6.49, 1), 6.49],
+    ["refunded twice", order(4.49, 2, 5.49, 1), 6.49],
+    ["refunded three times", order(14, 6, 15, 1), 20],
+    ["refunded in full", order(0, 3, 3, 3), 3],
+    ["refunded, then changed", order(8, 2, 8, 0), 10],
+  ])("is what an order %s was sold for", (_name, refunded, sold) => {
+    expect(getOrderSaleTotal(refunded)).toBe(sold);
+  });
+
+  it("adds refunds up in cents", () => {
+    expect(getOrderSaleTotal(order(0, 0.3, 0.2, 0.2))).toBe(0.3);
+  });
+
+  it("reads an order that carries no refund figures", () => {
+    expect(getOrderSaleTotal({ total: 5, summary: { original_order_total: 5 } } as unknown as AdminOrder)).toBe(5);
+    expect(getOrderSaleTotal({ total: 5 } as unknown as AdminOrder)).toBe(5);
+  });
+
+  it("gets the refund figures with the order page's request", () => {
+    expect(ORDER_DETAIL_FIELDS.split(",")).toEqual(expect.arrayContaining(["credit_line_total", "*summary"]));
   });
 });

@@ -129,6 +129,11 @@ const expectFinishedOnce = (amount: number) => {
   expect(onClose).toHaveBeenCalledTimes(1);
 };
 
+it("opens with the whole amount filled in, for the first key to type over", () => {
+  const { amountText, isAmountPrefilled } = runHook(() => useRefund(orderNow(), true, onClose));
+  expect({ amountText, isAmountPrefilled }).toEqual({ amountText: "100", isAmountPrefilled: true });
+});
+
 it("refunds once and logs the cash", async () => {
   await dialog(30).handleConfirm();
   expect(refunded()).toEqual([30]);
