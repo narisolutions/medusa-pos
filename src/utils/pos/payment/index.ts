@@ -185,12 +185,16 @@ export function getOrderRefundedTotal(order: AdminOrder): number {
 }
 
 /**
- * What the sale was worth. Refunding adds a credit line that drives `order.total`
- * to 0, so the raw total misreports a refunded order as a zero-value sale.
+ * What the sale was worth. Each refund lowers `order.total` with a credit line, and the summary's
+ * original total is from just before the last change, so refunds before that one are added back.
  */
 export function getOrderSaleTotal(order: AdminOrder): number {
-  const original = toNumber(order.summary?.original_order_total);
-  return original > 0 ? original : toNumber(order.total);
+  // Medusa sends the last change's credit lines on the summary, but its type leaves them out.
+  const summary = order.summary as (AdminOrder["summary"] & { credit_line_total?: number }) | undefined;
+  const beforeLastChange = toNumber(summary?.original_order_total);
+  const base = beforeLastChange > 0 ? beforeLastChange : toNumber(order.total);
+  const earlierRefunds = toNumber(order.credit_line_total) - toNumber(summary?.credit_line_total);
+  return earlierRefunds > 0 ? Math.round((base + earlierRefunds) * 100) / 100 : base;
 }
 
 /**
