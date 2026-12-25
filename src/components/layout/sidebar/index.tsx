@@ -21,6 +21,7 @@ import RegisterMenuItem from "@/components/register/register-menu-item";
 import { ROUTES } from "@/router/routes";
 import { useState } from "react";
 import LogoutDialog from "./logout-dialog";
+import WhatsNew from "./whats-new";
 
 const AppSidebar = () => {
   const logout = useUser((state) => state.logout);
@@ -161,9 +162,7 @@ const AppSidebar = () => {
           ))}
         </SidebarMenu>
 
-        <div className="text-sm text-fg-subtle font-mono text-center pb-4">
-          v{import.meta.env.VITE_APP_VERSION || "0.0.0"}
-        </div>
+        <WhatsNew />
       </SidebarContent>
       <LogoutDialog open={isLogoutOpen} onOpenChange={setLogoutOpen} onConfirm={handleLogout} />
     </Sidebar>

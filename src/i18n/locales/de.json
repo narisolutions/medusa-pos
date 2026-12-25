@@ -49,6 +49,11 @@
     "logout_confirm_sale": "Der aktuelle Verkauf bleibt im Warenkorb und ist nach der Anmeldung wieder da.",
     "expand": "Menü ausklappen"
   },
+  "whats_new": {
+    "title": "Neuigkeiten",
+    "version": "Version {{version}}",
+    "unread": "Ungelesene Neuigkeiten"
+  },
   "auth": {
     "sign_in": "Anmelden",
     "email": "E-Mail",

@@ -41,6 +41,8 @@ export const queryKeys = {
   backendHealth: ["backend-health"] as const,
   // This till's closed register sessions, from local storage.
   registerHistory: ["register-history"] as const,
+  // The newest release notes opened on this till, from local storage.
+  whatsNewSeen: ["whats-new-seen"] as const,
   printerStatus: (printerId: string) => ["printer-status", printerId] as const,
   products: {
     all: ["products"] as const,

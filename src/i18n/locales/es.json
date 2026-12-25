@@ -49,6 +49,11 @@
     "logout_confirm_sale": "La venta actual se queda en el carrito y estará ahí cuando vuelva a iniciar sesión.",
     "expand": "Expandir menú"
   },
+  "whats_new": {
+    "title": "Novedades",
+    "version": "Versión {{version}}",
+    "unread": "Novedades sin leer"
+  },
   "auth": {
     "sign_in": "Iniciar sesión",
     "email": "Correo electrónico",

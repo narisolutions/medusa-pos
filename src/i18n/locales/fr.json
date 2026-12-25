@@ -49,6 +49,11 @@
     "logout_confirm_sale": "La vente en cours reste dans le panier et sera là à votre reconnexion.",
     "expand": "Développer le menu"
   },
+  "whats_new": {
+    "title": "Nouveautés",
+    "version": "Version {{version}}",
+    "unread": "Nouveautés non lues"
+  },
   "auth": {
     "sign_in": "Se connecter",
     "email": "E-mail",
