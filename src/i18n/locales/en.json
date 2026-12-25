@@ -49,6 +49,11 @@
     "logout_confirm_sale": "The current sale stays in the cart and will be there when you sign back in.",
     "expand": "Expand menu"
   },
+  "whats_new": {
+    "title": "What's new",
+    "version": "Version {{version}}",
+    "unread": "Unread news"
+  },
   "auth": {
     "sign_in": "Sign in",
     "email": "Email",

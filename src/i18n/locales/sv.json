@@ -49,6 +49,11 @@
     "logout_confirm_sale": "Den pågående försäljningen ligger kvar i varukorgen när du loggar in igen.",
     "expand": "Fäll ut menyn"
   },
+  "whats_new": {
+    "title": "Nyheter",
+    "version": "Version {{version}}",
+    "unread": "Olästa nyheter"
+  },
   "auth": {
     "sign_in": "Logga in",
     "email": "E-post",

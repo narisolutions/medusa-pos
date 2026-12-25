@@ -49,6 +49,11 @@
     "logout_confirm_sale": "Bieżąca sprzedaż zostanie w koszyku i będzie tam po ponownym zalogowaniu.",
     "expand": "Rozwiń menu"
   },
+  "whats_new": {
+    "title": "Nowości",
+    "version": "Wersja {{version}}",
+    "unread": "Nieprzeczytane nowości"
+  },
   "auth": {
     "sign_in": "Zaloguj się",
     "email": "E-mail",
