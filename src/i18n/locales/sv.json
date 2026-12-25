@@ -553,6 +553,10 @@
     "status_partially_authorized": "Delvis auktoriserad",
     "status_partially_refunded": "Delvis återbetald",
     "filter_to_fulfil": "Att leverera",
+    "period_label": "Period:",
+    "period_today": "I dag",
+    "period_3_days": "Senaste 3 dagarna",
+    "period_7_days": "Senaste 7 dagarna",
     "quick_filter_label": "Visa",
     "scan_not_amount": "Det var en skanning, så beloppet ändrades inte. Skriv in de kontanter du fick."
   },

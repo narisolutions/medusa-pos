@@ -553,6 +553,10 @@
     "status_partially_authorized": "Teilweise autorisiert",
     "status_partially_refunded": "Teilweise erstattet",
     "filter_to_fulfil": "Zu erfüllen",
+    "period_label": "Zeitraum:",
+    "period_today": "Heute",
+    "period_3_days": "Letzte 3 Tage",
+    "period_7_days": "Letzte 7 Tage",
     "quick_filter_label": "Anzeigen",
     "scan_not_amount": "Das war ein Scan, der Betrag wurde nicht geändert. Geben Sie das erhaltene Bargeld ein."
   },

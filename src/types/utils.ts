@@ -43,7 +43,7 @@ interface UseQueryOrdersOptions {
   status?: string;
   customer_email?: string;
   sales_channel?: string;
-  created_at?: string;
+  created_at?: { $gte: string };
   payment_status?: string;
 }
 

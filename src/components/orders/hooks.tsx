@@ -15,6 +15,7 @@ import { classifyOrderShippingMethod, getShippingMethodLabel } from "@/utils/pos
 import { useQueryStore } from "@/hooks/queries/useQueryStore";
 import { getOrderPaymentMethodLabel } from "@/utils/pos/payment";
 import { isToFulfil } from "@/utils/orders/status";
+import { localDay, periodStart, restorePeriod, type OrderPeriod } from "@/utils/orders/period";
 import { plugins } from "@/plugins";
 import { Store, Truck } from "lucide-react";
 import { StatusChip } from "@/components/ui/status-chip";
@@ -163,15 +164,16 @@ const useOrders = () => {
   return { columns };
 };
 
-const useOrdersWithData = () => {
-  const defaultFilters = {
-    search: "",
-    sales_channel: "",
-    fulfillment_status: "",
-    payment_status: "",
-  };
+const DEFAULT_FILTERS = {
+  search: "",
+  sales_channel: "",
+  fulfillment_status: "",
+  payment_status: "",
+  period: "" as OrderPeriod,
+};
 
-  const [filters, setFilters] = useState(defaultFilters);
+const useOrdersWithData = () => {
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
   // `filters` updates instantly (keeps the search input responsive); the expensive
   // consumers — the 500-row table refilter and the Tauri Store write — run off this
   // debounced value so they fire once the user pauses instead of per keystroke.
@@ -180,7 +182,10 @@ const useOrdersWithData = () => {
   // value just hydrated from storage (which would echo a redundant write).
   const userChangedFilters = useRef(false);
 
+  const createdFrom = periodStart(debouncedFilters.period);
   const { data, isLoading, isError, refetch, isFetching } = useQueryOrders({
+    // By the server: the page below may not reach back far enough.
+    ...(createdFrom ? { created_at: { $gte: createdFrom } } : {}),
     // Load a sufficiently large page so filtering & pagination can be handled on the client
     limit: 500,
     offset: 0,
@@ -200,15 +205,21 @@ const useOrdersWithData = () => {
 
   useEffect(() => {
     if (!userChangedFilters.current) return;
-    void storage.setItem("orders_filters", debouncedFilters);
+    void storage.setItem("orders_filters", { ...debouncedFilters, period_day: localDay() });
   }, [debouncedFilters]);
 
   useEffect(() => {
     let isMounted = true;
     const loadStoredFilters = async () => {
-      const storedFilters =
-        await storage.getItem<typeof defaultFilters>("orders_filters");
-      if (isMounted && storedFilters) {
+      const stored =
+        await storage.getItem<Partial<typeof DEFAULT_FILTERS> & { period_day?: string }>("orders_filters");
+      if (isMounted && stored) {
+        const { period_day, ...saved } = stored;
+        const storedFilters = {
+          ...DEFAULT_FILTERS,
+          ...saved,
+          period: restorePeriod({ period: saved.period, period_day }),
+        };
         // Only set if different from current filters
         setFilters((prev) => {
           if (JSON.stringify(prev) === JSON.stringify(storedFilters)) {
