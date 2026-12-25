@@ -1,3 +1,4 @@
+import type { SupportedLocale } from "@/i18n";
 import type { Note, WhatsNew } from "@/i18n/whats-new";
 
 export type Release = WhatsNew[string] & { version: string };
@@ -29,4 +30,6 @@ export function hasUnreadNotes(releases: Release[], seen: string | null): boolea
   return !last || compare(newest, last) > 0;
 }
 
-export const notesFor = (release: Release, locale: string): Note[] => (locale === "ka" ? release.ka : release.en);
+/** The release's notes in the till's language, or in English when it has none. */
+export const notesFor = (release: Release, locale: string): Note[] =>
+  release[locale as SupportedLocale] ?? release.en;

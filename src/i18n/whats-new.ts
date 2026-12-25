@@ -1,10 +1,13 @@
+import type { SupportedLocale } from "@/i18n";
+
 export type Note = { title: string; text: string };
-export type WhatsNew = Record<string, { en: Note[]; ka: Note[] }>;
+type Translations = Partial<Record<Exclude<SupportedLocale, "en">, Note[]>>;
+export type WhatsNew = Record<string, { en: Note[] } & Translations>;
 
 /**
- * The "What's new" window, for cashiers. Before tagging a release, add its version at the top, with
- * the same notes in both languages; other languages show the English. No notes: add nothing.
- * Preview: APP_VERSION=0.11.0 yarn tauri dev
+ * The "What's new" window, for cashiers. Before tagging a release, add its version at the top, in
+ * English: every language shows it. No notes: add nothing. To translate a release, add the language
+ * beside `en` (e.g. `ka: [...]`) with the same notes. Preview: APP_VERSION=0.11.0 yarn tauri dev
  */
 const whatsNew: WhatsNew = {
   "0.11.0": {
@@ -36,36 +39,6 @@ const whatsNew: WhatsNew = {
       {
         title: "The What's new button",
         text: "After an update, see here what has changed. A dot means there is news you haven't opened yet.",
-      },
-    ],
-    ka: [
-      {
-        title: "შეკვეთები თარიღის მიხედვით",
-        text: "შეკვეთებში ახალი ფილტრია, „პერიოდი“: დღეს, ბოლო 3 დღე ან ბოლო 7 დღე.",
-      },
-      {
-        title: "თანხის უფრო სწრაფი აკრეფა",
-        text: "თუ თანხა უკვე შევსებულია, პირველივე ციფრი მას ჩაანაცვლებს. წაშლა აღარ არის საჭირო. ასე მუშაობს გადახდისას, გადახდის დაფიქსირებისას და თანხის დაბრუნებისას.",
-      },
-      {
-        title: "სწორი ჯამი თანხის დაბრუნების შემდეგ",
-        text: "რამდენიმე დაბრუნების შემდეგაც შეკვეთის გვერდზე და ხელახლა დაბეჭდილ ქვითარზე ჩანს თანხა, რომლითაც შეკვეთა გაიყიდა. შეკვეთების სიაში ჩანს დაბრუნების შემდეგ დარჩენილი თანხა.",
-      },
-      {
-        title: "მიტანის სწორი დრო",
-        text: "შეკვეთის გვერდზე, „აქტივობაში“, ჩანს, როდის გაიცა შეკვეთა სინამდვილეში. შემდგომი დაბრუნება ან გადახდა ამ დროს აღარ ცვლის.",
-      },
-      {
-        title: "უფრო საიმედო გადახდა და დაბრუნება ცუდი კავშირის დროს",
-        text: "თუ სერვერმა არ უპასუხა, სალარო ამას შეგატყობინებთ. დააჭირეთ ხელახლა: სალარო ჯერ შეამოწმებს, უკვე შესრულდა თუ არა გადახდა ან დაბრუნება, და მხოლოდ ამის შემდეგ გააგრძელებს.",
-      },
-      {
-        title: "გაფრთხილება სერვერის შეცვლამდე",
-        text: "თუ ობიექტის ან სერვერის შეცვლა ამ სალაროს მონაცემებს ან კალათას წაშლის, სალარო ჯერ გკითხავთ. „გაუქმება“ ყველაფერს უცვლელად ტოვებს.",
-      },
-      {
-        title: "ღილაკი „სიახლეები“",
-        text: "განახლების შემდეგ აქ ნახავთ, რა შეიცვალა. წერტილი ნიშნავს, რომ არის სიახლეები, რომლებიც ჯერ არ გაგიხსნიათ.",
       },
     ],
   },

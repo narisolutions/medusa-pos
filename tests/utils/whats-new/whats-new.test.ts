@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { WhatsNew } from "@/i18n/whats-new";
 import { hasUnreadNotes, notesFor, releasesUpTo } from "@/utils/whats-new";
 
-const release = (name: string) => ({ en: [{ title: name, text: "English" }], ka: [{ title: name, text: "ქართული" }] });
+const release = (name: string) => ({ en: [{ title: name, text: "English" }] });
 const notes: WhatsNew = { "0.9.0": release("nine"), "0.11.0": release("eleven"), "0.10.0": release("ten") };
 
 const versions = (current: string) => releasesUpTo(notes, current).map((r) => r.version);
@@ -59,13 +59,16 @@ describe("the dot", () => {
 });
 
 describe("the language of the notes", () => {
-  const [newest] = releasesUpTo(notes, "0.11.0");
+  const [english] = releasesUpTo(notes, "0.11.0");
 
-  it("is Georgian on a Georgian till", () => {
-    expect(notesFor(newest, "ka")[0].text).toBe("ქართული");
+  it.each(["en", "ka", "de", "es", "fr", "pl", "sv"])("is English in %s when there is nothing else", (locale) => {
+    expect(notesFor(english, locale)).toEqual([{ title: "eleven", text: "English" }]);
   });
 
-  it.each(["en", "de", "es", "fr", "pl", "sv"])("is English in %s", (locale) => {
-    expect(notesFor(newest, locale)[0].text).toBe("English");
+  it("is the till's own once a release has it", () => {
+    const translated: WhatsNew = { "0.11.0": { ...release("eleven"), de: [{ title: "elf", text: "Deutsch" }] } };
+    const [newest] = releasesUpTo(translated, "0.11.0");
+    expect(notesFor(newest, "de")[0].text).toBe("Deutsch");
+    expect(notesFor(newest, "ka")[0].text).toBe("English");
   });
 });

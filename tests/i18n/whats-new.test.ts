@@ -7,13 +7,14 @@ it("has notes for 0.11.0", () => {
   expect(whatsNew["0.11.0"]?.en.length).toBeGreaterThan(0);
 });
 
-it.each(releases)("%s is a release version with the same notes in both languages", (version, { en, ka }) => {
+it.each(releases)("%s is a release version with the same notes in every language it has", (version, languages) => {
   expect(version).toMatch(/^\d+\.\d+\.\d+$/);
-  expect(en.length).toBeGreaterThan(0);
-  expect(ka).toHaveLength(en.length);
-  for (const { title, text } of [...en, ...ka]) {
-    expect(title.trim()).not.toBe("");
-    expect(text.trim()).not.toBe("");
+  expect(languages.en.length).toBeGreaterThan(0);
+  for (const notes of Object.values(languages)) {
+    expect(notes).toHaveLength(languages.en.length);
+    for (const { title, text } of notes) {
+      expect(title.trim()).not.toBe("");
+      expect(text.trim()).not.toBe("");
+    }
   }
-  for (const { title, text } of ka) expect(title + text).toMatch(/[ა-ჰ]/);
 });
