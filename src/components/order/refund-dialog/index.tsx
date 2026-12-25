@@ -59,6 +59,7 @@ const RefundDialog: React.FC<Props> = ({ isOpen, onClose, order, amount: lockedA
     refundable,
     currency,
     amountText,
+    isAmountPrefilled,
     setAmount,
     handleRefundFull,
     refundReasons,
@@ -196,7 +197,7 @@ const RefundDialog: React.FC<Props> = ({ isOpen, onClose, order, amount: lockedA
                         )}
                       </div>
                       <FormControl>
-                        <div className="bg-surface-muted border border-theme-border rounded-lg px-4 py-3 text-right text-3xl font-bold tabular-nums text-fg">
+                        <div className={`${!isLocked && isAmountPrefilled ? "bg-primary/10" : "bg-surface-muted"} border border-theme-border rounded-lg px-4 py-3 text-right text-3xl font-bold tabular-nums text-fg`}>
                           {formatPrice(amount, currency)}
                         </div>
                       </FormControl>
@@ -276,6 +277,7 @@ const RefundDialog: React.FC<Props> = ({ isOpen, onClose, order, amount: lockedA
                   onChange={setAmount}
                   hideActions
                   maxDecimals={2}
+                  replace={isAmountPrefilled}
                   className="self-center"
                 />
               )}

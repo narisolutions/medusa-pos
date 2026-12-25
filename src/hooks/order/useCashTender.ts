@@ -1,6 +1,7 @@
 import { useState } from "react";
 import constants from "@/utils/constants";
-import { cashChange, fromMinorUnits, toMinorUnits } from "@/utils/pos/pricing";
+import { cashChange } from "@/utils/pos/pricing";
+import { addNote, EMPTY_TENDER, exactTender, removeNote, typeTender } from "@/utils/pos/payment/tender";
 
 /**
  * The cash a customer hands over: typed, keyed on the numpad or counted in
@@ -8,62 +9,20 @@ import { cashChange, fromMinorUnits, toMinorUnits } from "@/utils/pos/pricing";
  * pay-later order takes cash the way a sale does.
  */
 export const useCashTender = (total: number, isCashType: boolean) => {
-  const [customerPaid, setCustomerPaid] = useState<string>("");
-  const [billCounts, setBillCounts] = useState<Record<number, number>>({});
+  const [tender, setTender] = useState(EMPTY_TENDER);
+  const { paid: customerPaid, billCounts, isPrefilled } = tender;
 
-  const handleCashValueChange = (value: string) => {
-    setCustomerPaid(value);
-    // Reset bill counts when manually entering a value
-    if (value === "" || value === "0") {
-      setBillCounts({});
-    }
-  };
+  const handleCashValueChange = (value: string) => setTender((prev) => typeTender(prev, value));
 
-  const handleQuickAmount = (amount: number, remove: boolean = false) => {
-    if (remove) {
-      // Remove one bill of this amount
-      setCustomerPaid((prev) => {
-        const currentPaid = parseFloat(prev) || 0;
-        return Math.max(0, currentPaid - amount).toString();
-      });
+  const handleQuickAmount = (amount: number, remove: boolean = false) =>
+    setTender((prev) => (remove ? removeNote(prev, amount) : addNote(prev, amount)));
 
-      setBillCounts((prev) => {
-        const currentCount = prev[amount] || 0;
-        if (currentCount > 0) {
-          const newCount = currentCount - 1;
-          if (newCount <= 0) {
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            const { [amount]: _, ...rest } = prev;
-            return rest;
-          }
-          return { ...prev, [amount]: newCount };
-        }
-        return prev;
-      });
-    } else {
-      // Add the amount to the current total
-      setCustomerPaid((prev) => {
-        const currentPaid = parseFloat(prev) || 0;
-        return (currentPaid + amount).toString();
-      });
+  const handleExactAmount = () => setTender(exactTender(total));
 
-      // Update bill count
-      setBillCounts((prev) => ({
-        ...prev,
-        [amount]: (prev[amount] || 0) + 1,
-      }));
-    }
-  };
+  const resetCashState = () => setTender(EMPTY_TENDER);
 
-  const handleClearBillCounts = () => {
-    setBillCounts({});
-    setCustomerPaid("");
-  };
-
-  const handleExactAmount = () => {
-    setCustomerPaid(fromMinorUnits(toMinorUnits(total)).toString());
-    setBillCounts({});
-  };
+  /** The amount was left from before, e.g. the window was reopened: the next key types over it. */
+  const markPrefilled = () => setTender((prev) => ({ ...prev, isPrefilled: true }));
 
   const change =
     isCashType && customerPaid
@@ -75,20 +34,17 @@ export const useCashTender = (total: number, isCashType: boolean) => {
       ? cashChange(parseFloat(customerPaid) || 0, total) >= 0
       : true;
 
-  const resetCashState = () => {
-    setCustomerPaid("");
-    setBillCounts({});
-  };
-
   return {
     customerPaid,
+    isPrefilled,
     change,
     canProcessPayment,
     handleCashValueChange,
     handleQuickAmount,
-    handleClearBillCounts,
+    handleClearBillCounts: resetCashState,
     handleExactAmount,
     resetCashState,
+    markPrefilled,
     billCounts,
     quickAmounts: constants.QUICK_CASH_AMOUNTS,
   };
