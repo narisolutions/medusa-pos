@@ -41,7 +41,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@hookform/resolvers": "^7.0.5",
+    "@hookform/resolvers": "^7.0.22",
     "@medusajs/js-sdk": "2.25.1",
     "@medusajs/types": "2.25.1",
     "@narisolutions/pos-toolkit": "github:narisolutions/pos-toolkit#d9c78da85b83065ec3a8baa48f1e734afbc3190c",
