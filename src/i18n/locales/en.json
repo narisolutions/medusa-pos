@@ -49,6 +49,11 @@
     "logout_confirm_sale": "The current sale stays in the cart and will be there when you sign back in.",
     "expand": "Expand menu"
   },
+  "whats_new": {
+    "title": "What's new",
+    "version": "Version {{version}}",
+    "unread": "Unread news"
+  },
   "auth": {
     "sign_in": "Sign in",
     "email": "Email",
@@ -553,6 +558,10 @@
     "status_partially_authorized": "Partially authorized",
     "status_partially_refunded": "Partially refunded",
     "filter_to_fulfil": "To fulfil",
+    "period_label": "Period:",
+    "period_today": "Today",
+    "period_3_days": "Last 3 days",
+    "period_7_days": "Last 7 days",
     "quick_filter_label": "Show",
     "scan_not_amount": "That was a scan, so the amount was not changed. Type the cash you received."
   },

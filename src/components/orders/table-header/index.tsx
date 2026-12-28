@@ -14,6 +14,7 @@ import {
 import { useQuerySalesChannel } from "@/hooks/queries/useQuerySalesChannel";
 import { useUnfulfilledOrdersCount } from "@/hooks/queries/useUnfulfilledOrdersCount";
 import { useTranslation } from "@/i18n";
+import type { OrderPeriod } from "@/utils/orders/period";
 
 interface Props {
   filters: {
@@ -21,6 +22,7 @@ interface Props {
     sales_channel: string;
     fulfillment_status: string;
     payment_status: string;
+    period: OrderPeriod;
   };
   onFiltersChange: (filters: Props["filters"]) => void;
   onRefresh?: () => void;
@@ -67,6 +69,13 @@ const Header: React.FC<Props> = ({
     });
   };
 
+  const onPeriodChange = (value: string) => {
+    onFiltersChange({
+      ...filters,
+      period: value as OrderPeriod,
+    });
+  };
+
   // The sidebar badge's own number, so "To fulfil" reads as where those orders are.
   const { data: toFulfilCount } = useUnfulfilledOrdersCount();
 
@@ -95,6 +104,7 @@ const Header: React.FC<Props> = ({
       sales_channel: "",
       fulfillment_status: "",
       payment_status: "",
+      period: "",
     });
   };
 
@@ -152,6 +162,23 @@ const Header: React.FC<Props> = ({
         />
         <div className="flex flex-wrap gap-3 items-center justify-end">
           <div className="flex flex-wrap gap-3">
+            <div className="flex items-center gap-2">
+              <span className="text-base text-fg-muted">{t("orders.period_label")}</span>
+              <div className="w-44">
+                <Select value={filters.period} onValueChange={onPeriodChange}>
+                  <SelectTrigger className="text-base">
+                    <SelectValue placeholder={t("orders.all")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">{t("orders.all")}</SelectItem>
+                    <SelectItem value="today">{t("orders.period_today")}</SelectItem>
+                    <SelectItem value="3_days">{t("orders.period_3_days")}</SelectItem>
+                    <SelectItem value="7_days">{t("orders.period_7_days")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
             <div className="flex items-center gap-2">
               <span className="text-base text-fg-muted">{t("orders.fulfillment_label")}</span>
               <div className="w-52">

@@ -119,10 +119,14 @@ export const useRefund = (
     return initial > 0 ? String(initial) : "";
   });
 
+  // Filled in, not typed: the numpad's next key types over it.
+  const [isAmountPrefilled, setIsAmountPrefilled] = useState(true);
+
   const setAmount = useCallback(
-    (value: string) => {
+    (value: string, isPrefilled = false) => {
       outdateAttempt();
       setAmountText(value);
+      setIsAmountPrefilled(isPrefilled);
       form.setValue("amount", Number(value) || 0);
       form.clearErrors("amount");
     },
@@ -140,6 +144,7 @@ export const useRefund = (
       setSelectedPaymentId(defaultPaymentId());
       const initial = initialAmount(first);
       setAmountText(initial > 0 ? String(initial) : "");
+      setIsAmountPrefilled(true);
       form.reset({
         amount: initial,
         refundReasonId: "",
@@ -155,13 +160,13 @@ export const useRefund = (
       // Locked: the amount is what is owed, whichever payment returns it.
       if (isLocked) return;
       const next = payments.find((payment) => payment.id === paymentId);
-      setAmount(next ? String(next.refundable) : "");
+      setAmount(next ? String(next.refundable) : "", true);
     },
     [isLocked, payments, setAmount, outdateAttempt]
   );
 
   const handleRefundFull = useCallback(() => {
-    setAmount(String(refundable));
+    setAmount(String(refundable), true);
   }, [refundable, setAmount]);
 
   // The refundable ceiling depends on the payment, not the form, so it is checked
@@ -372,6 +377,7 @@ export const useRefund = (
     refundable,
     currency,
     amountText,
+    isAmountPrefilled,
     setAmount,
     handleRefundFull,
     refundReasons,

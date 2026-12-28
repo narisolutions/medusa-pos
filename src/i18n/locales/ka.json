@@ -49,6 +49,11 @@
     "logout_confirm_sale": "მიმდინარე შეკვეთა კალათაში დარჩება და ხელახლა შესვლისას დაგხვდებათ.",
     "expand": "მენიუს გაშლა"
   },
+  "whats_new": {
+    "title": "სიახლეები",
+    "version": "ვერსია {{version}}",
+    "unread": "წაუკითხავი სიახლეები"
+  },
   "auth": {
     "sign_in": "შესვლა",
     "email": "ელ.ფოსტა",
@@ -553,6 +558,10 @@
     "status_partially_authorized": "ნაწილობრივ ავტორიზებული",
     "status_partially_refunded": "ნაწილობრივ დაბრუნებული",
     "filter_to_fulfil": "გასაცემი",
+    "period_label": "პერიოდი:",
+    "period_today": "დღეს",
+    "period_3_days": "ბოლო 3 დღე",
+    "period_7_days": "ბოლო 7 დღე",
     "quick_filter_label": "ჩვენება",
     "scan_not_amount": "სკანირება — თანხა არ შეიცვალა. შეიყვანეთ მიღებული თანხა."
   },

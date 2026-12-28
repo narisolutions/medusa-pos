@@ -49,6 +49,11 @@
     "logout_confirm_sale": "La venta actual se queda en el carrito y estará ahí cuando vuelva a iniciar sesión.",
     "expand": "Expandir menú"
   },
+  "whats_new": {
+    "title": "Novedades",
+    "version": "Versión {{version}}",
+    "unread": "Novedades sin leer"
+  },
   "auth": {
     "sign_in": "Iniciar sesión",
     "email": "Correo electrónico",
@@ -553,6 +558,10 @@
     "status_partially_authorized": "Parcialmente autorizado",
     "status_partially_refunded": "Parcialmente reembolsado",
     "filter_to_fulfil": "Por preparar",
+    "period_label": "Periodo:",
+    "period_today": "Hoy",
+    "period_3_days": "Últimos 3 días",
+    "period_7_days": "Últimos 7 días",
     "quick_filter_label": "Mostrar",
     "scan_not_amount": "Eso fue un escaneo, así que el importe no cambió. Escriba el efectivo recibido."
   },

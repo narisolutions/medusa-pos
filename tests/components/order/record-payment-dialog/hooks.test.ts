@@ -61,7 +61,7 @@ vi.mock("@/hooks/printer/usePrinterService", () => ({
 }));
 
 const order = { id: "order_1", total: 20, currency_code: "gel", metadata: {} } as unknown as AdminOrder;
-const dialog = (of = order) => runHook(() => useRecordPayment(of));
+const dialog = (of = order) => runHook(() => useRecordPayment(of, true));
 
 beforeEach(() => {
   vi.clearAllMocks();

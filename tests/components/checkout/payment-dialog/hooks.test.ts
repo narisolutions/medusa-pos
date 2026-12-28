@@ -244,6 +244,50 @@ describe("a sale whose answer from the server is lost", () => {
     });
   });
 
+  describe("and then can't have its checkout details updated", () => {
+    const firstTry = { pay_later: true, register_session_id: "s_today" };
+    /** Converted as pay-later by a try whose answer was lost; `saved` is what the order carries now. */
+    const convertedPayLater = async () => {
+      loseConversion(() => (server.ordersDown = true));
+      await dialog().handleDeliverPayLater();
+      server.ordersDown = false;
+      let saved: Record<string, unknown> = firstTry;
+      till.order.retrieve.mockImplementation(async () => ({
+        order: { id: server.id, display_id: 12, status: "pending", payment_status: "not_paid", metadata: saved },
+      }));
+      vi.clearAllMocks();
+      return { save: (metadata: Record<string, unknown>) => (saved = metadata) };
+    };
+
+    it("records no payment and keeps the sale, then pays once on the next tap", async () => {
+      await convertedPayLater();
+      till.order.update.mockRejectedValueOnce(http(500, "Database is busy"));
+      expect(await dialog().handleProcessPayment()).toBeNull();
+      expect(till.processPaymentCollection).not.toHaveBeenCalled();
+      expect(messages()).toEqual(["Database is busy"]);
+      expect(cart()).toMatchObject({ items: [wine], draftOrderId: server.id });
+
+      expect((await dialog().handleProcessPayment())?.id).toBe(server.id);
+      expect(till.order.update).toHaveBeenLastCalledWith(server.id, {
+        metadata: { pay_later: "", register_session_id: "s_today" },
+      });
+      expect(till.processPaymentCollection).toHaveBeenCalledTimes(1);
+    });
+
+    it("pays on the next tap without writing again when only the answer was lost", async () => {
+      const order = await convertedPayLater();
+      till.order.update.mockImplementationOnce(async () => {
+        order.save({ register_session_id: "s_today" });
+        throw timeout();
+      });
+      expect(await dialog().handleProcessPayment()).toBeNull();
+
+      expect((await dialog().handleProcessPayment())?.id).toBe(server.id);
+      expect(till.order.update).toHaveBeenCalledTimes(1);
+      expect(till.processPaymentCollection).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it.each([
     ["paid", true],
     ["saved unpaid", false],

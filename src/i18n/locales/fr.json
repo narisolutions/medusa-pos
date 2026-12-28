@@ -49,6 +49,11 @@
     "logout_confirm_sale": "La vente en cours reste dans le panier et sera là à votre reconnexion.",
     "expand": "Développer le menu"
   },
+  "whats_new": {
+    "title": "Nouveautés",
+    "version": "Version {{version}}",
+    "unread": "Nouveautés non lues"
+  },
   "auth": {
     "sign_in": "Se connecter",
     "email": "E-mail",
@@ -553,6 +558,10 @@
     "status_partially_authorized": "Partiellement autorisée",
     "status_partially_refunded": "Partiellement remboursée",
     "filter_to_fulfil": "À traiter",
+    "period_label": "Période :",
+    "period_today": "Aujourd'hui",
+    "period_3_days": "3 derniers jours",
+    "period_7_days": "7 derniers jours",
     "quick_filter_label": "Afficher",
     "scan_not_amount": "C'était un scan, le montant n'a pas changé. Saisissez les espèces reçues."
   },

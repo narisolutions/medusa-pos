@@ -95,13 +95,10 @@ async function saveSaleAsOrder(
   } catch (error) {
     const order = isNotFoundError(error) ? await findUnfinishedOrder(saleId) : null;
     if (!order) throw error;
-    // This try may pay another way than the one that made the order.
-    try {
-      await sdk.admin.order.update(saleId, {
-        metadata: metadataUpdate(order.metadata, checkoutMetadata(order.metadata, patch)),
-      });
-    } catch (metadataError) {
-      void logger.warn(`Checkout details were not saved on the order: ${safeStringify(metadataError)}`);
+    // This try may pay another way than the one that made the order; its details must be right before it is paid.
+    const metadata = checkoutMetadata(order.metadata, patch);
+    if (stableStringify(metadata) !== stableStringify(order.metadata ?? {})) {
+      await sdk.admin.order.update(saleId, { metadata: metadataUpdate(order.metadata, metadata) });
     }
     return { sale: order, order };
   }
