@@ -30,7 +30,7 @@ const RecordPaymentDialog: React.FC<Props> = ({ isOpen, onClose, order }) => {
     cashDue,
     tender,
     handleCashKeyDown,
-  } = useRecordPayment(order, onClose);
+  } = useRecordPayment(order, isOpen, onClose);
   const due = isCashSelected ? cashDue : total;
 
   const displayCurrency = currency || constants.CHECKOUT_CONFIG.CURRENCY;

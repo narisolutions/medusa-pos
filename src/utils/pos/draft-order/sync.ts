@@ -1,6 +1,5 @@
 import type { AdminDraftOrder } from "@medusajs/types";
 import { getSdk } from "@/config/medusa";
-import { logger, safeStringify } from "@/utils/logger";
 import type { CartItem } from "@/types/utils";
 
 type DraftLine = NonNullable<AdminDraftOrder["items"]>[number];
@@ -27,17 +26,20 @@ const stableStringify = (value: unknown): string =>
       : val
   );
 
-/** What has to change on the draft for its lines to match the cart, matched by variant. */
+/** What has to change on the draft for its lines to match the cart, matched one to one by variant. */
 const diffDraftItems = (draftLines: DraftLine[], cartItems: CartItem[]): DraftItemsDiff => {
   // Medusa types a draft line's variant as nullable and a cart item's as optional.
-  const draftByVariant = new Map(draftLines.map((line) => [line.variant_id ?? "", line]));
-  const cartVariants = new Set(cartItems.map((item) => item.variant_id ?? ""));
+  const unmatched = new Map<string, DraftLine[]>();
+  for (const line of draftLines) {
+    const variant = line.variant_id ?? "";
+    unmatched.set(variant, [...(unmatched.get(variant) ?? []), line]);
+  }
 
   const add: CartItem[] = [];
   const update: DraftItemUpdate[] = [];
 
   for (const item of cartItems) {
-    const line = draftByVariant.get(item.variant_id ?? "");
+    const line = unmatched.get(item.variant_id ?? "")?.shift();
     if (!line) {
       add.push(item);
       continue;
@@ -57,9 +59,7 @@ const diffDraftItems = (draftLines: DraftLine[], cartItems: CartItem[]): DraftIt
     }
   }
 
-  const remove = draftLines
-    .filter((line) => !cartVariants.has(line.variant_id ?? ""))
-    .map((line) => line.id);
+  const remove = [...unmatched.values()].flat().map((line) => line.id);
 
   return { add, update, remove };
 };
@@ -79,18 +79,17 @@ const metadataUpdate = (
   return update;
 };
 
-/** Opens an edit on the draft unless one is already pending; edits fail without it. */
+/**
+ * Opens a fresh edit on the draft. One left open by a save that failed midway is cancelled
+ * first: its changes are not on the draft yet, so adding to it would double them.
+ */
 const beginEditIfNeeded = async (draftOrderId: string): Promise<void> => {
   const sdk = getSdk();
-  try {
-    const { order_changes } = await sdk.admin.order.listChanges(draftOrderId);
-    if (!order_changes.some((change) => change.status === "pending")) {
-      await sdk.admin.draftOrder.beginEdit(draftOrderId);
-    }
-  } catch (error) {
-    // The update that follows reports the real failure if the edit is truly missing.
-    void logger.error(`beginEditIfNeeded: ${safeStringify(error)}`);
+  const { order_changes } = await sdk.admin.order.listChanges(draftOrderId);
+  if (order_changes.some(({ status }) => status === "pending" || status === "requested")) {
+    await sdk.admin.draftOrder.cancelEdit(draftOrderId);
   }
+  await sdk.admin.draftOrder.beginEdit(draftOrderId);
 };
 
 /**

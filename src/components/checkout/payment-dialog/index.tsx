@@ -34,6 +34,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
 }) => {
   const {
     customerPaid,
+    isCashPrefilled,
     isProcessing,
     tax,
     total,
@@ -289,7 +290,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                           }
                           onKeyDown={handleCashKeyDown}
                           placeholder="0.00"
-                          className="text-5xl h-24 text-right font-bold border-2 pr-16 rounded-lg"
+                          className={`text-5xl h-24 text-right font-bold border-2 pr-16 rounded-lg ${isCashPrefilled && customerPaid ? "bg-primary/10" : ""}`}
                           step="0.01"
                           min="0"
                           inputMode="decimal"
@@ -367,6 +368,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                           }
                           allowDecimal={true}
                           maxDecimals={2}
+                          replace={isCashPrefilled}
                           hideActions={true}
                         />
                       </div>

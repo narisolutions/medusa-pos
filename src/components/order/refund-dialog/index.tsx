@@ -59,12 +59,14 @@ const RefundDialog: React.FC<Props> = ({ isOpen, onClose, order, amount: lockedA
     refundable,
     currency,
     amountText,
+    isAmountPrefilled,
     setAmount,
     handleRefundFull,
     refundReasons,
     isProcessing,
     handleValidate,
     handleConfirm,
+    handleClose,
   } = useRefund(order, isOpen, onClose, lockedAmount, onRefunded);
 
   const amount = Number(amountText) || 0;
@@ -78,7 +80,7 @@ const RefundDialog: React.FC<Props> = ({ isOpen, onClose, order, amount: lockedA
   return (
     <Dialog
       open={isOpen}
-      onOpenChange={(open) => !open && !isProcessing && onClose()}
+      onOpenChange={(open) => !open && !isProcessing && handleClose()}
     >
       <DialogContent
         className={`${isLocked || step === "confirm" ? "max-w-lg" : "max-w-4xl"} max-h-[94vh] overflow-y-auto`}
@@ -195,7 +197,7 @@ const RefundDialog: React.FC<Props> = ({ isOpen, onClose, order, amount: lockedA
                         )}
                       </div>
                       <FormControl>
-                        <div className="bg-surface-muted border border-theme-border rounded-lg px-4 py-3 text-right text-3xl font-bold tabular-nums text-fg">
+                        <div className={`${!isLocked && isAmountPrefilled ? "bg-primary/10" : "bg-surface-muted"} border border-theme-border rounded-lg px-4 py-3 text-right text-3xl font-bold tabular-nums text-fg`}>
                           {formatPrice(amount, currency)}
                         </div>
                       </FormControl>
@@ -275,6 +277,7 @@ const RefundDialog: React.FC<Props> = ({ isOpen, onClose, order, amount: lockedA
                   onChange={setAmount}
                   hideActions
                   maxDecimals={2}
+                  replace={isAmountPrefilled}
                   className="self-center"
                 />
               )}
@@ -283,7 +286,7 @@ const RefundDialog: React.FC<Props> = ({ isOpen, onClose, order, amount: lockedA
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={onClose}
+                  onClick={handleClose}
                   disabled={isProcessing}
                   size="lg"
                   className="flex-1 text-lg"

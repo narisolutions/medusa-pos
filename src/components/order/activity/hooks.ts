@@ -196,52 +196,15 @@ export const useActivityEvents = (order: AdminOrder) => {
         if (shipmentEvent) activityEvents.push(shipmentEvent);
       }
 
-      // Picked up (for pickup orders -- shown when order is delivered)
-      if (isPickup && order.fulfillment_status === "delivered") {
-        const timestamp = shippedAt || fulfillment.updated_at || order.updated_at;
-        const pickedUpEvent = createEvent(
-          `marked_picked_up_${fulfillment.id || fulfillmentIndex}`,
-          "marked_picked_up",
-          t("orders.event_marked_as_picked_up"),
-          timestamp,
-          { itemCount }
-        );
-        if (pickedUpEvent) activityEvents.push(pickedUpEvent);
-      }
-
-      // Delivered (for shipping orders -- shown when order is delivered)
-      if (isShipping && order.fulfillment_status === "delivered") {
-        const shippedTime = shippedAt ? new Date(shippedAt).getTime() : null;
-        const updatedTime = fulfillment.updated_at ? new Date(fulfillment.updated_at).getTime() : null;
-        const orderUpdatedTime = order.updated_at ? new Date(order.updated_at).getTime() : null;
-
-        const deliveredTimestamp =
-          (updatedTime && shippedTime && Math.abs(updatedTime - shippedTime) > 1000
-            ? fulfillment.updated_at
-            : orderUpdatedTime && shippedTime && Math.abs(orderUpdatedTime - shippedTime) > 1000
-            ? order.updated_at
-            : fulfillment.updated_at || order.updated_at) as string | Date | undefined;
-
-        if (deliveredTimestamp) {
-          const deliveredTimestampStr = normalizeTimestamp(deliveredTimestamp);
-          if (deliveredTimestampStr) {
-            const timeDiff = shippedTime && deliveredTimestampStr
-              ? Math.abs(new Date(deliveredTimestampStr).getTime() - shippedTime)
-              : Infinity;
-
-            if (timeDiff > 1000 || !shippedTime) {
-              const deliveredEvent = createEvent(
-                `delivered_${fulfillment.id || fulfillmentIndex}`,
-                "delivered",
-                t("orders.event_marked_as_delivered"),
-                deliveredTimestamp,
-                { itemCount }
-              );
-              if (deliveredEvent) activityEvents.push(deliveredEvent);
-            }
-          }
-        }
-      }
+      // The order's own updated_at moves with every refund or payment, so only delivered_at tells when.
+      const handedOverEvent = createEvent(
+        `${isPickup ? "marked_picked_up" : "delivered"}_${fulfillment.id || fulfillmentIndex}`,
+        isPickup ? "marked_picked_up" : "delivered",
+        isPickup ? t("orders.event_marked_as_picked_up") : t("orders.event_marked_as_delivered"),
+        record.delivered_at as string | Date | undefined,
+        { itemCount }
+      );
+      if (handedOverEvent) activityEvents.push(handedOverEvent);
     });
 
     // Post-sale changes, from the backend's change log. Checkout's own edits end

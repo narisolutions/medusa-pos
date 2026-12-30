@@ -24,13 +24,22 @@ would address. Phase 2's hold tag is the natural place to build a soft claim.
 
 ### The sale is stuck mid-edit
 
-A save that dies between opening and confirming an edit leaves the sale in a pending
-state, and the next save may refuse. This is reachable today; parking multiplies how many
-sales can be sitting in it.
+A save that dies between opening and confirming an edit leaves that edit open on the sale.
+Its changes are not on the sale yet, and nobody can tell how many of them arrived.
 
-On resume: detect the pending edit, confirm it, re-read the sale, then proceed. **This is
-the riskiest interaction in the feature** — test it hardest, and prefer recovering over
-reporting an error the cashier cannot act on.
+The next save cancels the open edit, starts a new one and sends what the cart has. If the
+old edit can't be cancelled, nothing is written and the cashier tries again. Adding to the
+old edit instead would double its lines.
+
+### The sale became an order, but the answer was lost
+
+Converting a sale can succeed on the server while the till gets a timeout. The order keeps
+the sale's id, so the till looks it up before anything else:
+
+- **This till started the conversion and the order is unpaid** — carry on with that order.
+- **Anything else** (another till saved it, it is already paid, or the app was restarted) —
+  take no money and name the order.
+- **The order can't be looked up** — keep the sale; the next tap looks again.
 
 ## Restarts and crashes
 

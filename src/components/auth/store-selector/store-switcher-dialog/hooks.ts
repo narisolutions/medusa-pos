@@ -21,6 +21,16 @@ const useStoreSwitcher = (open: boolean, onClose: () => void) => {
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
   const [scheme, setScheme] = useState<"https://" | "http://">("https://");
   const [host, setHost] = useState("");
+  // Set while the cashier is asked whether this till's shift data may be deleted.
+  const [answerDataLoss, setAnswerDataLoss] = useState<((confirmed: boolean) => void) | null>(null);
+
+  const confirmDataLoss = () =>
+    new Promise<boolean>((resolve) => {
+      setAnswerDataLoss(() => (confirmed: boolean) => {
+        setAnswerDataLoss(null);
+        resolve(confirmed);
+      });
+    });
 
   const form = useForm<Forms["StoreConfig"]>({
     defaultValues: { backendUrl: "" },
@@ -88,8 +98,11 @@ const useStoreSwitcher = (open: boolean, onClose: () => void) => {
   };
 
   const handleSelect = async (store: StoreConfig) => {
-    await setActiveStore(store.id);
-    onClose();
+    try {
+      if (await setActiveStore(store.id, confirmDataLoss)) onClose();
+    } catch (err) {
+      handleErrorToast(err instanceof Error ? err.message : String(err));
+    }
   };
 
   const onSave = async (data: Forms["StoreConfig"]) => {
@@ -105,12 +118,11 @@ const useStoreSwitcher = (open: boolean, onClose: () => void) => {
     }
 
     try {
-      if (isEdit && editingStore) {
-        await updateStore(editingStore.id, { backendUrl: data.backendUrl });
-      } else {
-        await addStore({ backendUrl: data.backendUrl });
-      }
-      goBack();
+      const saved =
+        isEdit && editingStore
+          ? await updateStore(editingStore.id, { backendUrl: data.backendUrl }, confirmDataLoss)
+          : await addStore({ backendUrl: data.backendUrl }, confirmDataLoss);
+      if (saved) goBack();
     } catch (err) {
       handleErrorToast(err instanceof Error ? err.message : String(err));
     }
@@ -118,8 +130,7 @@ const useStoreSwitcher = (open: boolean, onClose: () => void) => {
 
   const onDelete = async () => {
     if (!editingStore) return;
-    await deleteStore(editingStore.id);
-    goBack();
+    if (await deleteStore(editingStore.id, confirmDataLoss)) goBack();
   };
 
   const isFormView = view === "add" || view === "edit";
@@ -145,6 +156,7 @@ const useStoreSwitcher = (open: boolean, onClose: () => void) => {
     goBack,
     handleSelect,
     onDelete,
+    answerDataLoss,
   };
 };
 

@@ -65,6 +65,15 @@ const isNetworkError = (error: unknown): boolean => {
 const isNotFoundError = (error: unknown): boolean =>
   (error as { status?: number } | null)?.status === 404;
 
+/**
+ * No reply, or a server error: the server may have done the work all the same, so whatever
+ * must not happen twice is looked up first. A 4xx is a real refusal.
+ */
+const isUnanswered = (error: unknown): boolean => {
+  const status = (error as { status?: number } | null)?.status;
+  return status === undefined || status >= 500;
+};
+
 const handleErrorToast = (
   error: unknown,
   options?: { posEndpointError?: boolean; fallback?: string }
@@ -240,6 +249,7 @@ export {
   handleErrorToast,
   isNetworkError,
   isNotFoundError,
+  isUnanswered,
   formatDate,
   formatTimeAgo,
   formatPrice,

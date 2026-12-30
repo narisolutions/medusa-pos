@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/select";
 import MedusaIcon from "@/assets/icons/medusa";
 import { useTranslation } from "@/i18n";
+import DataLossDialog from "./data-loss-dialog";
 import { useStoreSwitcher } from "./hooks";
 
 interface Props {
@@ -56,6 +57,7 @@ const StoreSwitcherDialog: React.FC<Props> = ({ open, onClose }) => {
     goBack,
     handleSelect,
     onDelete,
+    answerDataLoss,
   } = useStoreSwitcher(open, onClose);
 
   return (
@@ -255,6 +257,8 @@ const StoreSwitcherDialog: React.FC<Props> = ({ open, onClose }) => {
             </form>
           </Form>
         )}
+
+        <DataLossDialog answer={answerDataLoss} />
       </DialogContent>
     </Dialog>
   );

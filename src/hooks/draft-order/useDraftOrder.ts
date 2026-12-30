@@ -23,11 +23,19 @@ import {
   resolveCustomerIdByEmail,
   stableStringify,
 } from "@/utils/pos/draft-order/sync";
-import { getApiErrorMessage, isNotFoundError } from "@/utils/helpers";
+import { SaleAlreadySavedError, findSavedOrder } from "@/utils/pos/draft-order/convert";
+import { getApiErrorMessage, isNotFoundError, isUnanswered } from "@/utils/helpers";
 
 // payment_method IS written to draft metadata, so a parked sale resumes with the
 // cashier's selection intact. It stays a UI selection only — the provider that actually
 // settles the order is still recorded on the payment session / markAsPaid.
+
+/** A refused edit may mean the sale is an order by now; then that is what the cashier must hear. */
+const throwIfAlreadySaved = async (error: unknown, draftOrderId: string): Promise<void> => {
+  if (isUnanswered(error)) return;
+  const order = await findSavedOrder(draftOrderId).catch(() => null);
+  if (order) throw new SaleAlreadySavedError(order.display_id);
+};
 
 const useDraftOrder = () => {
   // Op counter, not a boolean — isLoading must stay true until the LAST overlapping call ends.
@@ -257,6 +265,7 @@ const useDraftOrder = () => {
         if (current.items === items && current.metadata === metadata) markAsSynced();
       } catch (error) {
         void logger.error(`Failed to sync draft order: ${safeStringify(error)}`);
+        await throwIfAlreadySaved(error, activeDraftOrderId);
         const message = getApiErrorMessage(error, String(error));
         const named = await explainRefusalError(error, cartLines(items));
         throw new Error(named ?? "Failed to sync changes to draft order: " + nameVariantIds(message, items));
@@ -300,6 +309,7 @@ const useDraftOrder = () => {
         await sdk.admin.draftOrder.confirmEdit(targetDraftOrderId);
       } catch (error) {
         void logger.error(`Failed to update draft order customer: ${safeStringify(error)}`);
+        await throwIfAlreadySaved(error, targetDraftOrderId);
         throw new Error(
           "Failed to update draft order customer: " +
           (error instanceof Error ? error.message : String(error))

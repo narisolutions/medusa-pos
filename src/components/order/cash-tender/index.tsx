@@ -21,7 +21,7 @@ interface Props {
 /** Cash handed over: the amount, notes to count it in, the numpad and the change, as at checkout. */
 const CashTender: React.FC<Props> = ({ tender, currency, disabled, onEnter, onKeyDown }) => {
   const { t } = useTranslation();
-  const { customerPaid, change, billCounts, quickAmounts } = tender;
+  const { customerPaid, isPrefilled, change, billCounts, quickAmounts } = tender;
   const tendered = parseFloat(customerPaid) || 0;
 
   return (
@@ -37,7 +37,7 @@ const CashTender: React.FC<Props> = ({ tender, currency, disabled, onEnter, onKe
             onKeyDown={onKeyDown}
             placeholder="0.00"
             aria-label={t("checkout.cash_tendered_label")}
-            className="text-4xl h-16 text-right font-bold border-2 pl-48 pr-14 rounded-lg"
+            className={`text-4xl h-16 text-right font-bold border-2 pl-48 pr-14 rounded-lg ${isPrefilled && customerPaid ? "bg-primary/10" : ""}`}
             step="0.01"
             min="0"
             inputMode="decimal"
@@ -89,6 +89,7 @@ const CashTender: React.FC<Props> = ({ tender, currency, disabled, onEnter, onKe
             onEnter={onEnter}
             allowDecimal={true}
             maxDecimals={2}
+            replace={isPrefilled}
             hideActions={true}
             className="[&>button]:h-16"
           />
